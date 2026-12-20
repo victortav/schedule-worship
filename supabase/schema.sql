@@ -111,9 +111,26 @@ create table if not exists public.songs (
   title      text not null,
   music_key  text,
   link       text,
+  chord_text text,
+  updated_by uuid references public.profiles (id) on delete set null,
+  updated_at timestamptz not null default now(),
   created_at timestamptz not null default now()
 );
 create index if not exists songs_church_idx on public.songs (church_id);
+
+-- Identifica a última gravação da música. Operações sem usuário têm autor nulo.
+create or replace function public.set_song_edit_metadata()
+returns trigger language plpgsql as $$
+begin
+  new.updated_at := now();
+  new.updated_by := auth.uid();
+  return new;
+end;
+$$;
+
+drop trigger if exists song_edit_metadata on public.songs;
+create trigger song_edit_metadata before insert or update on public.songs
+  for each row execute function public.set_song_edit_metadata();
 
 -- Associação evento ⇄ música (repertório do evento, com ordem)
 create table if not exists public.event_songs (

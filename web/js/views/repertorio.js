@@ -4,11 +4,12 @@
 // Associação por evento: busca dinâmica + lista (remover/reordenar).
 // =====================================================================
 import {
-  fetchSongs, adminCreateSong, adminUpdateSong, adminDeleteSong,
+  fetchSongs, fetchSongEditorNames, updateSongChords, adminCreateSong, adminUpdateSong, adminDeleteSong,
   fetchUpcomingEvents, fetchEventSongs, adminSetEventSongs,
 } from '../api.js';
 import { $, esc, fmtWhen, relDay, toast } from '../ui.js';
 import { mountSongPicker } from './_shared.js';
+import { renderChords, importChordText } from '../chords.js';
 
 const PAGE_SIZE = 10;
 let sortMode = 'title_asc';
@@ -28,6 +29,7 @@ export const Repertorio = {
       fetchSongs(churchId),
       fetchUpcomingEvents(churchId),
     ]);
+    const editorNames = await fetchSongEditorNames([...new Set(songs.map((s) => s.updated_by).filter(Boolean))]).catch(() => ({}));
 
     el.innerHTML = `
       <h1>Repertório <span class="muted small">⛪ ${esc(window.ACTIVE_CHURCH?.name || '')}</span></h1>
@@ -40,6 +42,8 @@ export const Repertorio = {
           <label class="field"><span>Artista</span><input id="sg-artist" placeholder="Nome do artista"></label>
           <label class="field"><span>Tom</span><input id="sg-key" placeholder="Ex.: G, Dm"></label>
           <label class="field full"><span>Link (letra/cifra)</span><input id="sg-link" placeholder="https://..."></label>
+          <label class="field full"><span>Cifra em texto</span><textarea id="sg-chords" class="chord-input" rows="8" placeholder="Cole os acordes acima da letra"></textarea></label>
+          <div class="field full" data-import-new></div>
         </div>
         <div class="form-actions"><button class="btn primary" id="sg-add">Adicionar música</button></div>
       </div>
@@ -85,9 +89,11 @@ export const Repertorio = {
               s.link ? ` · <a href="${esc(s.link)}" target="_blank" rel="noopener">link</a>` : ''
             }</div>
           </div>
+          <button class="btn small ghost" data-chords>Cifra</button>
           <button class="btn small ghost" data-edit="${s.id}">editar</button>
           <button class="btn small danger" data-del="${s.id}">excluir</button>`;
         songList.appendChild(row);
+        $('[data-chords]', row).onclick = () => openChords(s);
 
         $(`[data-del="${s.id}"]`, row).onclick = async () => {
           if (!confirm(`Excluir "${s.title}"?`)) return;
@@ -148,6 +154,80 @@ export const Repertorio = {
       renderSongs();
     };
 
+    function mountImport(box, input) {
+      box.innerHTML = '<label class="field"><span>Importar de URL</span><input type="url" placeholder="https://..."></label><button type="button" class="btn small ghost">Importar texto</button><p class="muted small" role="status"></p>';
+      const address = $('input', box);
+      const button = $('button', box);
+      const status = $('[role=status]', box);
+      button.onclick = async () => {
+        button.disabled = true;
+        status.textContent = 'Lendo página…';
+        try {
+          const value = await importChordText(address.value.trim());
+          if (input.value && !confirm('Substituir o texto atual pela cifra importada?')) {
+            status.textContent = 'Importação cancelada.';
+            return;
+          }
+          input.value = value;
+          input.dispatchEvent(new Event('input'));
+          status.textContent = 'Texto importado. Revise antes de salvar.';
+        } catch (error) {
+          status.textContent = error.message;
+        } finally {
+          button.disabled = false;
+        }
+      };
+    }
+    mountImport($('[data-import-new]', el), $('#sg-chords', el));
+
+    function openChords(song) {
+      const dialog = document.createElement('dialog');
+      dialog.className = 'chord-dialog';
+      dialog.innerHTML = `
+        <div class="row"><h2 class="grow">${esc(song.title)}</h2><button class="btn ghost" data-close>Fechar</button></div>
+        <p class="muted small" data-meta></p><div data-content></div>
+        <div class="form-actions" data-actions></div>`;
+      document.body.append(dialog);
+      const content = $('[data-content]', dialog);
+      const actions = $('[data-actions]', dialog);
+      const updated = song.updated_at ? new Date(song.updated_at).toLocaleString('pt-BR') : '';
+      $('[data-meta]', dialog).textContent = [song.artist, song.music_key && 'Tom: ' + song.music_key,
+        song.updated_by && 'Última edição por: ' + (editorNames[song.updated_by] || song.updated_by), updated].filter(Boolean).join(' · ');
+      $('[data-close]', dialog).onclick = () => dialog.close();
+      dialog.addEventListener('close', () => dialog.remove(), { once: true });
+      function view() {
+        renderChords(content, song.chord_text);
+        actions.innerHTML = '<button class="btn primary" data-edit-text>Editar cifra</button>';
+        $('[data-edit-text]', actions).onclick = edit;
+      }
+      function edit() {
+        content.innerHTML = '<label class="field"><span>Cifra em texto</span><textarea class="chord-input" rows="16" data-text></textarea></label><div data-import></div><div data-preview></div>';
+        const input = $('[data-text]', content);
+        input.value = song.chord_text || '';
+        const preview = $('[data-preview]', content);
+        const update = () => renderChords(preview, input.value);
+        input.oninput = update;
+        mountImport($('[data-import]', content), input);
+        update();
+        actions.innerHTML = '<button class="btn ghost" data-cancel>Cancelar</button><button class="btn primary" data-save-text>Salvar cifra</button>';
+        $('[data-cancel]', actions).onclick = view;
+        $('[data-save-text]', actions).onclick = async (event) => {
+          const button = event.currentTarget;
+          button.disabled = true;
+          try {
+            await updateSongChords(song.id, input.value || null);
+            toast('Cifra salva');
+            dialog.close();
+            await Repertorio.render(el);
+          } catch {
+            button.disabled = false;
+          }
+        };
+      }
+      view();
+      dialog.showModal();
+    }
+
     $('#sg-add', el).onclick = async () => {
       const title = $('#sg-title', el).value.trim();
       if (!title) return toast('Informe o nome da música.', 'erro');
@@ -157,6 +237,7 @@ export const Repertorio = {
           artist: $('#sg-artist', el).value.trim() || null,
           music_key: $('#sg-key', el).value.trim() || null,
           link: $('#sg-link', el).value.trim() || null,
+          chord_text: $('#sg-chords', el).value || null,
         });
         toast('Música adicionada');
         this.render(el);

@@ -381,6 +381,17 @@ export async function adminUpdateSong(id, fields) {
   if (error) return fail(error, 'song update');
   return data;
 }
+// A data de edição e o último editor são preenchidos pelo banco.
+export async function updateSongChords(id, chordText) {
+  return adminUpdateSong(id, { chord_text: chordText || null });
+}
+export async function fetchSongEditorNames(ids) {
+  const unique = [...new Set(ids.filter(Boolean))];
+  if (!unique.length) return {};
+  const { data, error } = await supabase.from('profiles').select('id,full_name').in('id', unique);
+  if (error) return fail(error, 'song editors');
+  return Object.fromEntries(data.map((profile) => [profile.id, profile.full_name]));
+}
 export async function adminDeleteSong(id) {
   const { error } = await supabase.from('songs').delete().eq('id', id);
   if (error) return fail(error, 'song delete');
