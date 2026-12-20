@@ -4,12 +4,13 @@
 // Associação por evento: busca dinâmica + lista (remover/reordenar).
 // =====================================================================
 import {
-  fetchSongs, fetchSongEditorNames, updateSongChords, adminCreateSong, adminUpdateSong, adminDeleteSong,
+  fetchSongs, adminCreateSong, adminUpdateSong, adminDeleteSong,
   fetchUpcomingEvents, fetchEventSongs, adminSetEventSongs,
 } from '../api.js';
 import { $, esc, fmtWhen, relDay, toast } from '../ui.js';
 import { mountSongPicker } from './_shared.js';
-import { renderChords, importChordText } from '../chords.js';
+import { importChordText } from '../chords.js';
+import { openSongChords } from '../song-chords-dialog.js';
 
 const PAGE_SIZE = 10;
 let sortMode = 'title_asc';
@@ -23,19 +24,23 @@ const CMP = {
 };
 
 export const Repertorio = {
-  async render(el) {
+  async render(el, requestedSection) {
+    const section = ['adicionar', 'musicas', 'eventos'].includes(requestedSection) ? requestedSection : 'musicas';
     const churchId = window.ACTIVE_CHURCH_ID;
     const [songs, events] = await Promise.all([
-      fetchSongs(churchId),
-      fetchUpcomingEvents(churchId),
+      section === 'adicionar' ? Promise.resolve([]) : fetchSongs(churchId),
+      section === 'eventos' ? fetchUpcomingEvents(churchId) : Promise.resolve([]),
     ]);
-    const editorNames = await fetchSongEditorNames([...new Set(songs.map((s) => s.updated_by).filter(Boolean))]).catch(() => ({}));
 
     el.innerHTML = `
       <h1>Repertório <span class="muted small">⛪ ${esc(window.ACTIVE_CHURCH?.name || '')}</span></h1>
       <p class="muted">Biblioteca de músicas da igreja e o que vai ser tocado em cada evento.</p>
-
-      <h2>🎵 Músicas</h2>
+      <nav class="repertoire-nav" aria-label="Seções do repertório">
+        ${[['adicionar', 'Adicionar música'], ['musicas', 'Lista de músicas'], ['eventos', 'Repertório por eventos']].map(([key, label]) =>
+          `<a class="btn small ${section === key ? 'primary' : 'ghost'}" href="#/repertorio/${key}" ${section === key ? 'aria-current="page"' : ''}>${label}</a>`).join('')}
+      </nav>
+      ${section === 'adicionar' ? `
+      <h2>Adicionar música</h2>
       <div class="card">
         <div class="form-grid">
           <label class="field"><span>Música</span><input id="sg-title" placeholder="Nome da música"></label>
@@ -46,8 +51,10 @@ export const Repertorio = {
           <div class="field full" data-import-new></div>
         </div>
         <div class="form-actions"><button class="btn primary" id="sg-add">Adicionar música</button></div>
-      </div>
+      </div>` : ''}
 
+      ${section === 'musicas' ? `
+      <h2>Lista de músicas</h2>
       <div class="row" style="justify-content:space-between;align-items:center;margin:14px 0 6px">
         <span class="muted small" id="rp-count"></span>
         <select id="rp-sort" class="btn small">
@@ -57,16 +64,15 @@ export const Repertorio = {
         </select>
       </div>
       <div id="rp-songlist"></div>
-      <div class="pager" id="rp-pager"></div>
+      <div class="pager" id="rp-pager"></div>` : ''}
 
-      <h2 style="margin-top:24px">📅 Repertório por evento</h2>
-      <div id="rp-events"></div>`;
+      ${section === 'eventos' ? `<h2>Repertório por eventos</h2><div id="rp-events"></div>` : ''}`;
 
     const songList = $('#rp-songlist', el);
     const pager = $('#rp-pager', el);
     const count = $('#rp-count', el);
     const sortSel = $('#rp-sort', el);
-    sortSel.value = sortMode;
+    if (sortSel) sortSel.value = sortMode;
 
     // ------------------- Biblioteca (paginada) -------------------
     function renderSongs() {
@@ -100,7 +106,7 @@ export const Repertorio = {
           try {
             await adminDeleteSong(s.id);
             toast('Música excluída');
-            this.render(el);
+            this.render(el, section);
           } catch {
             /* toast na api */
           }
@@ -122,7 +128,7 @@ export const Repertorio = {
               link: link.trim() || null,
             });
             toast('Música atualizada');
-            this.render(el);
+            this.render(el, section);
           } catch {
             /* toast na api */
           }
@@ -148,7 +154,7 @@ export const Repertorio = {
       };
     }
 
-    sortSel.onchange = () => {
+    if (sortSel) sortSel.onchange = () => {
       sortMode = sortSel.value;
       page = 1;
       renderSongs();
@@ -178,57 +184,13 @@ export const Repertorio = {
         }
       };
     }
-    mountImport($('[data-import-new]', el), $('#sg-chords', el));
+    if (section === 'adicionar') mountImport($('[data-import-new]', el), $('#sg-chords', el));
 
     function openChords(song) {
-      const dialog = document.createElement('dialog');
-      dialog.className = 'chord-dialog';
-      dialog.innerHTML = `
-        <div class="row"><h2 class="grow">${esc(song.title)}</h2><button class="btn ghost" data-close>Fechar</button></div>
-        <p class="muted small" data-meta></p><div data-content></div>
-        <div class="form-actions" data-actions></div>`;
-      document.body.append(dialog);
-      const content = $('[data-content]', dialog);
-      const actions = $('[data-actions]', dialog);
-      const updated = song.updated_at ? new Date(song.updated_at).toLocaleString('pt-BR') : '';
-      $('[data-meta]', dialog).textContent = [song.artist, song.music_key && 'Tom: ' + song.music_key,
-        song.updated_by && 'Última edição por: ' + (editorNames[song.updated_by] || song.updated_by), updated].filter(Boolean).join(' · ');
-      $('[data-close]', dialog).onclick = () => dialog.close();
-      dialog.addEventListener('close', () => dialog.remove(), { once: true });
-      function view() {
-        renderChords(content, song.chord_text);
-        actions.innerHTML = '<button class="btn primary" data-edit-text>Editar cifra</button>';
-        $('[data-edit-text]', actions).onclick = edit;
-      }
-      function edit() {
-        content.innerHTML = '<label class="field"><span>Cifra em texto</span><textarea class="chord-input" rows="16" data-text></textarea></label><div data-import></div><div data-preview></div>';
-        const input = $('[data-text]', content);
-        input.value = song.chord_text || '';
-        const preview = $('[data-preview]', content);
-        const update = () => renderChords(preview, input.value);
-        input.oninput = update;
-        mountImport($('[data-import]', content), input);
-        update();
-        actions.innerHTML = '<button class="btn ghost" data-cancel>Cancelar</button><button class="btn primary" data-save-text>Salvar cifra</button>';
-        $('[data-cancel]', actions).onclick = view;
-        $('[data-save-text]', actions).onclick = async (event) => {
-          const button = event.currentTarget;
-          button.disabled = true;
-          try {
-            await updateSongChords(song.id, input.value || null);
-            toast('Cifra salva');
-            dialog.close();
-            await Repertorio.render(el);
-          } catch {
-            button.disabled = false;
-          }
-        };
-      }
-      view();
-      dialog.showModal();
+      openSongChords(song, { onSaved: () => Repertorio.render(el, section) });
     }
 
-    $('#sg-add', el).onclick = async () => {
+    if (section === 'adicionar') $('#sg-add', el).onclick = async () => {
       const title = $('#sg-title', el).value.trim();
       if (!title) return toast('Informe o nome da música.', 'erro');
       try {
@@ -240,15 +202,16 @@ export const Repertorio = {
           chord_text: $('#sg-chords', el).value || null,
         });
         toast('Música adicionada');
-        this.render(el);
+        location.hash = '#/repertorio/musicas';
       } catch {
         /* toast na api */
       }
     };
 
-    renderSongs();
+    if (section === 'musicas') renderSongs();
 
     // ------------------- Repertório por evento (picker) -------------------
+    if (section !== 'eventos') return;
     const evBox = $('#rp-events', el);
     if (!events.length) evBox.innerHTML = '<p class="muted small">Nenhum evento futuro.</p>';
     for (const ev of events) {

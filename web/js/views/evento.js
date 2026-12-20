@@ -59,6 +59,7 @@ export const Evento = {
       ${event.notes ? `<p class="muted" style="margin-top:8px">📝 ${esc(event.notes)}</p>` : ''}
 
       <h2 style="margin-top:20px">🎵 Repertório</h2>
+      <div class="card" data-song-links></div>
       <div class="card">${repBlock}</div>
 
       <h2 style="margin-top:20px">Sua resposta</h2>
@@ -83,6 +84,22 @@ export const Evento = {
           })
           .join('')}
       </div>`;
+
+    const songLinks = $('[data-song-links]', el);
+    if (!songs.length) songLinks.innerHTML = '<p class="muted">Nenhuma música selecionada.</p>';
+    for (const song of songs) {
+      const row = document.createElement('div');
+      row.className = 'list-row';
+      const title = document.createElement('strong');
+      title.className = 'grow';
+      title.textContent = song.title;
+      const link = document.createElement('a');
+      link.className = 'btn small ghost';
+      link.textContent = 'Abrir cifra';
+      link.href = `#/cifra/${encodeURIComponent(song.id)}`;
+      row.append(title, link);
+      songLinks.appendChild(row);
+    }
 
     if (allSongs.length) {
       const picker = mountSongPicker($('[data-rep]', el), allSongs, songs.map((s) => s.id));

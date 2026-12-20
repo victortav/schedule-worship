@@ -462,3 +462,67 @@ label.field > span { display: block; font-size: 0.8rem; color: var(--muted); mar
 }
 [data-theme="dark"] .chord-line { color: #e8b64c; }
 [data-theme="light"] .chord-line { color: #a66b00; }
+
+.chord-editor-tools {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin: 8px 0;
+}
+.chord-editor-area {
+  position: relative;
+  height: min(52vh, 460px);
+  min-height: 200px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--bg-soft);
+  overflow: hidden;
+}
+.chord-editor-mirror, .chord-editor-area textarea {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  box-sizing: border-box;
+}
+.chord-editor-mirror { overflow: hidden; pointer-events: none; }
+.chord-editor-mirror pre, .chord-editor-area textarea {
+  margin: 0;
+  padding: 12px;
+  font: 400 15px/1.5 ui-monospace, Consolas, monospace;
+  letter-spacing: normal;
+  tab-size: 4;
+  white-space: pre;
+  text-align: left;
+}
+.chord-editor-mirror pre { color: var(--text); }
+.chord-editor-area textarea {
+  border: 0;
+  border-radius: 0;
+  resize: none;
+  background: transparent;
+  color: transparent;
+  caret-color: var(--text);
+  overflow: auto;
+}
+.chord-editor-area textarea::selection { background: rgba(100, 145, 210, .4); color: transparent; }
+.chord-mark { color: #e8b64c; font-weight: 700; }
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme]) .chord-mark { color: #a66b00; }
+}
+[data-theme="light"] .chord-mark { color: #a66b00; }
+.chord-import { margin-top: 12px; }
+
+.repertoire-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 14px 0 20px;
+}
+.sidebar-subnav {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding-left: 16px;
+}
+.sidebar .sidebar-subnav a { font-size: .84rem; padding: 7px 10px; }

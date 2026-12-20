@@ -14,6 +14,12 @@ G       D
 Texto de exemplo
 ```
 
+## Navegação e edição
+
+O repertório possui três subpáginas para consultar a biblioteca, cadastrar músicas e organizar repertórios de eventos. Nos eventos, os links das músicas abrem suas cifras para consulta.
+
+O editor usa uma única área de texto. A barra oferece Salvar, Sair e a inserção de colchetes. Ao digitar um acorde como `[C]`, o destaque aparece imediatamente. Os espaços e as quebras de linha permanecem disponíveis para ajustar a apresentação manualmente.
+
 ## Dados
 
 O campo `songs.chord_text` guarda o texto. `updated_by` identifica o último editor e `updated_at` registra a data da alteração. A migração deve ser aplicada ao banco de destino antes de publicar a interface que utiliza esses campos.

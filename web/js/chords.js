@@ -19,10 +19,11 @@ export function parseChordLines(text) {
 export function splitChordText(text) {
   const parts = [];
   let end = 0;
-  for (const match of text.matchAll(/\S+/g)) {
+  for (const match of text.matchAll(/\[[^\]\n]+\]|[^\s\[\]]+/g)) {
     const token = match[0];
-    const note = token.startsWith('[') && token.endsWith(']') ? token.slice(1, -1) : token;
-    if (!chord.test(note) || /^[AE]$/.test(note)) continue;
+    const bracketed = token.startsWith('[') && token.endsWith(']');
+    const note = bracketed ? token.slice(1, -1) : token;
+    if (!chord.test(note) || (!bracketed && /^[AE]$/.test(note))) continue;
     if (match.index > end) parts.push({ type: 'lyric', text: text.slice(end, match.index) });
     parts.push({ type: 'chord', text: token });
     end = match.index + token.length;

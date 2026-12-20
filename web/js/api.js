@@ -357,6 +357,13 @@ export async function fetchSongs(churchId) {
   return data;
 }
 
+export async function fetchSong(churchId, id) {
+  const { data, error } = await supabase.from('songs').select()
+    .eq('church_id', churchId).eq('id', id).maybeSingle();
+  if (error) return fail(error, 'song');
+  return data;
+}
+
 export async function fetchEventSongs(eventId) {
   const { data: es, error } = await supabase
     .from('event_songs').select().eq('event_id', eventId).order('position');

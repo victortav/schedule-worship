@@ -15,6 +15,7 @@ import { Evento } from '/js/views/evento.js';
 import { Membros } from '/js/views/membros.js';
 import { Perfil } from '/js/views/perfil.js';
 import { Repertorio } from '/js/views/repertorio.js';
+import { Cifra } from '/js/views/cifra.js';
 import { Admin } from '/js/views/admin.js';
 
 const routes = {
@@ -23,6 +24,7 @@ const routes = {
   calendario: Calendario,
   evento: Evento,
   repertorio: Repertorio,
+  cifra: Cifra,
   membros: Membros,
   perfil: Perfil,
   admin: Admin,
@@ -186,6 +188,9 @@ function render() {
 
   document.querySelectorAll('[data-route]').forEach((a) =>
     a.classList.toggle('active', a.dataset.route === name)
+  );
+  document.querySelectorAll('[data-rep-section]').forEach((a) =>
+    a.classList.toggle('active', name === 'repertorio' && a.dataset.repSection === (arg || 'musicas'))
   );
 
   const el = $('#view');

@@ -49,6 +49,7 @@ export const MeuAgenda = {
             <div class="muted small">${fmtWhen(r.starts_at, r.ends_at)} · ${relDay(r.starts_at)}${r.location ? ' · ' + esc(r.location) : ''}</div>
           </div>
           ${statusBadge(r)}
+          ${my.status !== 'pendente' ? `<a class="btn small ghost" href="#/evento/${encodeURIComponent(r.id)}">Ver evento</a>` : ''}
         </div>
         <div data-answer style="margin-top:10px"></div>`;
       listEl.appendChild(c);
