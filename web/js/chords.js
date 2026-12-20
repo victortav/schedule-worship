@@ -7,6 +7,47 @@ export function isChordLine(line) {
   return notes.length > 0 && notes.every((token) => chord.test(token));
 }
 
+// Converte [G]Palavra em duas linhas, mantendo a posição das palavras.
+export function expandInlineChords(line) {
+  const pattern = /\[([^\]]+)\]/g;
+  let lyric = '';
+  let chords = '';
+  let previous = 0;
+  let found = false;
+  for (const match of line.matchAll(pattern)) {
+    if (!chord.test(match[1])) continue;
+    lyric += line.slice(previous, match.index);
+    const position = Math.max(lyric.length, chords.length ? chords.length + 1 : 0);
+    chords = chords.padEnd(position, ' ') + match[1];
+    previous = match.index + match[0].length;
+    found = true;
+  }
+  if (!found) return null;
+  lyric += line.slice(previous);
+  return lyric.trim() ? [chords, lyric] : [chords];
+}
+
+export function parseChordLines(text) {
+  const result = [];
+  for (const line of String(text ?? '').replace(/\r\n?/g, '\n').split('\n')) {
+    const expanded = expandInlineChords(line);
+    const lines = expanded || [line];
+    for (const part of lines) {
+      result.push({ type: isChordLine(part) ? 'chord' : 'lyric', text: part });
+    }
+  }
+  // Reserva uma linha de acordes para letras sem cifra informada.
+  const paired = [];
+  for (const line of result) {
+    const section = /^\s*(?:\[[^\]]+\]|(?:intro|verso|refrão|ponte|coda)\s*:?\s*)$/i.test(line.text);
+    if (line.type === 'lyric' && line.text.trim() && !section && paired.at(-1)?.type !== 'chord') {
+      paired.push({ type: 'chord', text: '' });
+    }
+    paired.push(line);
+  }
+  return paired;
+}
+
 export function renderChords(container, text) {
   container.replaceChildren();
   if (!text?.trim()) {
@@ -15,10 +56,10 @@ export function renderChords(container, text) {
   }
   const pre = document.createElement('pre');
   pre.className = 'chord-sheet';
-  for (const line of text.replace(/\r\n?/g, '\n').split('\n')) {
+  for (const line of parseChordLines(text)) {
     const span = document.createElement('span');
-    span.className = isChordLine(line) ? 'chord-line' : 'lyric-line';
-    span.textContent = line || ' ';
+    span.className = line.type === 'chord' ? 'chord-line' : 'lyric-line';
+    span.textContent = line.text || ' ';
     pre.append(span);
   }
   container.append(pre);

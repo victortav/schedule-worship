@@ -447,13 +447,16 @@ label.field > span { display: block; font-size: 0.8rem; color: var(--muted); mar
 }
 .chord-sheet {
   overflow-x: auto;
+  white-space: pre;
+  tab-size: 4;
   font-family: ui-monospace, Consolas, monospace;
   font-size: .95rem;
   line-height: 1.45;
   padding: 12px 0;
 }
 .chord-sheet span { display: block; min-height: 1.45em; }
-.chord-line { color: #e8b64c; font-weight: 700; }
+.chord-sheet .chord-line { color: #e8b64c; font-weight: 800; }
+.chord-sheet .lyric-line { color: var(--text); font-weight: 400; }
 @media (prefers-color-scheme: light) {
   :root:not([data-theme]) .chord-line { color: #a66b00; }
 }
