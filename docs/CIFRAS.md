@@ -2,7 +2,7 @@
 
 Na biblioteca de repertório, cadastre a música e cole a cifra em texto. Use espaços para alinhar os acordes sobre as sílabas. Seções como `[Intro]` e `[Refrão]` ajudam na leitura. Abra a cifra pela biblioteca para consultar ou editar o texto. A última alteração registra o identificador do editor e a data.
 
-O editor aceita pares de linhas, com os acordes na primeira linha e a letra na seguinte. Também aceita acordes entre colchetes junto à sílaba, como `[G]Texto [D]seguinte`. Na visualização, os acordes inline aparecem acima das sílabas correspondentes. Use colchetes para títulos de seção quando desejar identificar partes da música.
+O editor é livre. Escreva os acordes em uma linha e a letra na linha seguinte, usando espaços para posicioná-los como desejar. A visualização preserva o texto, as quebras de linha e os espaços. Colchetes são opcionais e podem identificar seções. A posição dos acordes é definida pelo texto digitado.
 
 Exemplo de formato:
 

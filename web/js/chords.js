@@ -7,64 +7,50 @@ export function isChordLine(line) {
   return notes.length > 0 && notes.every((token) => chord.test(token));
 }
 
-// Converte [G]Palavra em duas linhas, mantendo a posição das palavras.
-export function expandInlineChords(line) {
-  const pattern = /\[([^\]]+)\]/g;
-  let lyric = '';
-  let chords = '';
-  let previous = 0;
-  let found = false;
-  for (const match of line.matchAll(pattern)) {
-    if (!chord.test(match[1])) continue;
-    lyric += line.slice(previous, match.index);
-    const position = Math.max(lyric.length, chords.length ? chords.length + 1 : 0);
-    chords = chords.padEnd(position, ' ') + match[1];
-    previous = match.index + match[0].length;
-    found = true;
-  }
-  if (!found) return null;
-  lyric += line.slice(previous);
-  return lyric.trim() ? [chords, lyric] : [chords];
+// Classifica linhas sem alterar o conteúdo digitado.
+export function parseChordLines(text) {
+  return String(text ?? '').split(/\r\n|\n|\r/).map((line) => ({
+    type: isChordLine(line) ? 'chord' : 'lyric',
+    text: line,
+  }));
 }
 
-export function parseChordLines(text) {
-  const result = [];
-  for (const line of String(text ?? '').replace(/\r\n?/g, '\n').split('\n')) {
-    const expanded = expandInlineChords(line);
-    const lines = expanded || [line];
-    for (const part of lines) {
-      result.push({ type: isChordLine(part) ? 'chord' : 'lyric', text: part });
-    }
+// Mantém cada caractere e destaca acordes reconhecíveis em linhas mistas.
+export function splitChordText(text) {
+  const parts = [];
+  let end = 0;
+  for (const match of text.matchAll(/\S+/g)) {
+    const token = match[0];
+    const note = token.startsWith('[') && token.endsWith(']') ? token.slice(1, -1) : token;
+    if (!chord.test(note) || /^[AE]$/.test(note)) continue;
+    if (match.index > end) parts.push({ type: 'lyric', text: text.slice(end, match.index) });
+    parts.push({ type: 'chord', text: token });
+    end = match.index + token.length;
   }
-  // Reserva uma linha de acordes para letras sem cifra informada.
-  const paired = [];
-  for (const line of result) {
-    const section = /^\s*(?:\[[^\]]+\]|(?:intro|verso|refrão|ponte|coda)\s*:?\s*)$/i.test(line.text);
-    if (line.type === 'lyric' && line.text.trim() && !section && paired.at(-1)?.type !== 'chord') {
-      paired.push({ type: 'chord', text: '' });
-    }
-    paired.push(line);
-  }
-  return paired;
+  if (end < text.length) parts.push({ type: 'lyric', text: text.slice(end) });
+  return parts;
 }
 
 export function renderChords(container, text) {
   container.replaceChildren();
-  if (!text?.trim()) {
+  if (!text) {
     container.textContent = 'Esta música ainda não tem cifra.';
     return;
   }
   const pre = document.createElement('pre');
   pre.className = 'chord-sheet';
-  for (const line of parseChordLines(text)) {
-    const span = document.createElement('span');
-    span.className = line.type === 'chord' ? 'chord-line' : 'lyric-line';
-    span.textContent = line.text || ' ';
-    pre.append(span);
-  }
+  parseChordLines(text).forEach((line, index) => {
+    if (index) pre.append(document.createTextNode('\n'));
+    const parts = line.type === 'chord' ? [line] : splitChordText(line.text);
+    for (const part of parts) {
+      const span = document.createElement('span');
+      span.className = part.type === 'chord' ? 'chord-line' : 'lyric-line';
+      span.textContent = part.text;
+      pre.append(span);
+    }
+  });
   container.append(pre);
 }
-
 // A leitura depende de o servidor de origem permitir acesso pelo navegador.
 export async function importChordText(address) {
   let url;

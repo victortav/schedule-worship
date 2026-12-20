@@ -454,7 +454,7 @@ label.field > span { display: block; font-size: 0.8rem; color: var(--muted); mar
   line-height: 1.45;
   padding: 12px 0;
 }
-.chord-sheet span { display: block; min-height: 1.45em; }
+.chord-sheet span { display: inline; }
 .chord-sheet .chord-line { color: #e8b64c; font-weight: 800; }
 .chord-sheet .lyric-line { color: var(--text); font-weight: 400; }
 @media (prefers-color-scheme: light) {
