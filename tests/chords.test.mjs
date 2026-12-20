@@ -24,7 +24,11 @@ test('preserva as linhas e os espaços sem reorganizar', () => {
 test('destaca acordes em linha sem alterar o texto', () => {
   const source = 'Texto  Am segue D/F# [G] aqui';
   const parts = splitChordText(source);
-  assert.equal(parts.map((part) => part.text).join(''), source);
-  assert.deepEqual(parts.filter((part) => part.type === 'chord').map((part) => part.text), ['Am', 'D/F#', '[G]']);
+  assert.equal(parts.map((part) => part.text).join(''), 'Texto  Am segue D/F# G aqui');
+  assert.deepEqual(parts.filter((part) => part.type === 'chord').map((part) => part.text), ['Am', 'D/F#', 'G']);
   assert.equal(splitChordText('A vida E bela').some((part) => part.type === 'chord'), false);
+  const inline = splitChordText('[C]Texto[G]seguinte');
+  assert.equal(inline.map((part) => part.text).join(''), 'CTextoGseguinte');
+  assert.deepEqual(inline.filter((part) => part.type === 'chord').map((part) => part.text), ['C', 'G']);
+  assert.equal(splitChordText('[Refrão] [D/F#]').map((part) => part.text).join(''), '[Refrão] D/F#');
 });

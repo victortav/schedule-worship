@@ -15,7 +15,7 @@ export function parseChordLines(text) {
   }));
 }
 
-// Mantém cada caractere e destaca acordes reconhecíveis em linhas mistas.
+// Separa trechos para exibição e remove colchetes apenas de acordes válidos.
 export function splitChordText(text) {
   const parts = [];
   let end = 0;
@@ -25,7 +25,7 @@ export function splitChordText(text) {
     const note = bracketed ? token.slice(1, -1) : token;
     if (!chord.test(note) || (!bracketed && /^[AE]$/.test(note))) continue;
     if (match.index > end) parts.push({ type: 'lyric', text: text.slice(end, match.index) });
-    parts.push({ type: 'chord', text: token });
+    parts.push({ type: 'chord', text: note });
     end = match.index + token.length;
   }
   if (end < text.length) parts.push({ type: 'lyric', text: text.slice(end) });
