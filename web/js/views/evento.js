@@ -5,13 +5,14 @@
 import {
   fetchEvent, fetchEventStatusById, fetchEventConfirmations, fetchMembers,
   isOnLeave, fetchInstruments, fetchMemberInstruments, fetchMyEventInstruments,
-  fetchEventSongs, fetchSongs, adminSetEventSongs,
+  fetchEventSongs, fetchSongs, adminSetEventSongs, updateEventNotes,
 } from '../api.js';
 import {
   $, esc, fmtWhen, relDay, statusBadge, statusReasons, avatar, instNames,
   confirmLabel, toast,
 } from '../ui.js';
-import { mountAnswer, mountSongPicker, shareEvent } from './_shared.js';
+import { mountAnswer, shareEvent } from './_shared.js';
+import { chordHref } from '../chord-navigation.js';
 
 export const Evento = {
   async render(el, id) {
@@ -37,11 +38,6 @@ export const Evento = {
     const myConf = confMap[ME.id] || { status: 'pendente', instruments: [] };
     const myPicks = await fetchMyEventInstruments(ME, id);
 
-    const repBlock = allSongs.length
-      ? `<div data-rep></div>
-         <div class="form-actions"><button class="btn primary" id="ev-rep-save">Salvar repertório</button></div>`
-      : '<p class="muted small">Nenhuma música cadastrada na igreja — adicione em <a href="#/repertorio">Repertório</a>.</p>';
-
     el.innerHTML = `
       <a href="#/calendario" class="muted small" style="text-decoration:none">‹ voltar</a>
       <div class="row" style="align-items:flex-start;gap:8px;margin-top:4px">
@@ -56,11 +52,11 @@ export const Evento = {
         ${st ? statusReasons(st).map((x) => `<span class="chip">${esc(x)}</span>`).join('') : ''}
         <span class="chip">✅ ${st ? st.confirmados : 0}/${st ? st.membros : 0} confirmados</span>
       </div>
-      ${event.notes ? `<p class="muted" style="margin-top:8px">📝 ${esc(event.notes)}</p>` : ''}
+      <section class="card"><strong>Descrição e avisos</strong><p data-notes></p>
+        <button class="btn small ghost" data-edit-notes>Editar avisos</button><div data-notes-editor hidden></div></section>
 
       <h2 style="margin-top:20px">🎵 Repertório</h2>
-      <div class="card" data-song-links></div>
-      <div class="card">${repBlock}</div>
+      <div class="card" data-repertoire></div>
 
       <h2 style="margin-top:20px">Sua resposta</h2>
       <div class="card" id="ev-answer"></div>
@@ -85,33 +81,82 @@ export const Evento = {
           .join('')}
       </div>`;
 
-    const songLinks = $('[data-song-links]', el);
-    if (!songs.length) songLinks.innerHTML = '<p class="muted">Nenhuma música selecionada.</p>';
-    for (const song of songs) {
-      const row = document.createElement('div');
-      row.className = 'list-row';
-      const title = document.createElement('strong');
-      title.className = 'grow';
-      title.textContent = song.title;
-      const link = document.createElement('a');
-      link.className = 'btn small ghost';
-      link.textContent = 'Abrir cifra';
-      link.href = `#/cifra/${encodeURIComponent(song.id)}`;
-      row.append(title, link);
-      songLinks.appendChild(row);
-    }
-
-    if (allSongs.length) {
-      const picker = mountSongPicker($('[data-rep]', el), allSongs, songs.map((s) => s.id));
-      $('#ev-rep-save', el).onclick = async () => {
+    const notes = $('[data-notes]', el);
+    notes.textContent = event.notes || 'Sem avisos.';
+    const notesEditor = $('[data-notes-editor]', el);
+    $('[data-edit-notes]', el).onclick = () => {
+      notesEditor.hidden = !notesEditor.hidden;
+      if (notesEditor.hidden) return;
+      notesEditor.innerHTML = '<textarea aria-label="Descrição e avisos" rows="4"></textarea><button class="btn primary small">Salvar avisos</button>';
+      const input = $('textarea', notesEditor);
+      input.value = event.notes || '';
+      $('button', notesEditor).onclick = async () => {
         try {
-          await adminSetEventSongs(id, picker.getIds());
+          await updateEventNotes(id, input.value.trim() || null);
+          event.notes = input.value.trim();
+          notes.textContent = event.notes || 'Sem avisos.';
+          notesEditor.hidden = true;
+          toast('Avisos salvos');
+        } catch { /* erro na API */ }
+      };
+    };
+    const rep = $('[data-repertoire]', el);
+    let selected = [...songs];
+    let locked = true;
+    function drawRepertoire() {
+      rep.innerHTML = `
+        <div class="row"><strong class="grow">Músicas do evento</strong>
+          <button class="btn small ghost" data-lock title="Evita mover ou remover músicas por engano nesta tela" aria-pressed="${locked}">${locked ? '🔒 Cadeado ligado' : '🔓 Cadeado desligado'}</button></div>
+        <div data-list></div>
+        <label class="field"><span>Buscar música para adicionar</span><input data-search placeholder="Nome ou artista"></label>
+        <div data-results></div><button class="btn primary small" data-save>Salvar repertório</button>`;
+      const list = $('[data-list]', rep);
+      if (!selected.length) list.innerHTML = '<p class="muted">Nenhuma música selecionada.</p>';
+      selected.forEach((song, index) => {
+        const row = document.createElement('div');
+        row.className = 'list-row';
+        row.innerHTML = `<span class="muted">${index + 1}.</span>
+          <a class="grow" href="${chordHref(song.id, id)}">${esc(song.title)}</a>
+          <button class="btn small ghost" data-up ${locked || !index ? 'disabled' : ''}>↑</button>
+          <button class="btn small ghost" data-down ${locked || index === selected.length - 1 ? 'disabled' : ''}>↓</button>
+          <button class="btn small danger" data-remove ${locked ? 'disabled' : ''}>Remover</button>`;
+        list.append(row);
+        const move = (to) => { [selected[index], selected[to]] = [selected[to], selected[index]]; drawRepertoire(); };
+        $('[data-up]', row).onclick = () => move(index - 1);
+        $('[data-down]', row).onclick = () => move(index + 1);
+        $('[data-remove]', row).onclick = () => { selected.splice(index, 1); drawRepertoire(); };
+      });
+      $('[data-lock]', rep).onclick = () => {
+        locked = !locked;
+        drawRepertoire();
+      };
+      const search = $('[data-search]', rep);
+      const results = $('[data-results]', rep);
+      search.oninput = () => {
+        const q = search.value.trim().toLocaleLowerCase('pt-BR');
+        results.replaceChildren();
+        if (!q) return;
+        allSongs.filter(s => !selected.some(x => x.id === s.id) && (s.title + ' ' + (s.artist || '')).toLocaleLowerCase('pt-BR').includes(q)).slice(0, 10).forEach(s => {
+          const button = document.createElement('button');
+          button.className = 'btn small ghost';
+          button.textContent = '+ ' + s.title;
+          button.onclick = () => { selected.push(s); drawRepertoire(); };
+          results.append(button);
+        });
+      };
+      $('[data-save]', rep).onclick = async (e) => {
+        const button = e.currentTarget;
+        button.disabled = true;
+        try {
+          const ids = selected.map(s => s.id);
+          await adminSetEventSongs(id, ids);
           toast('Repertório salvo');
-        } catch {
-          /* toast na api */
         }
+        catch { /* erro na API */ }
+        finally { button.disabled = false; }
       };
     }
+    drawRepertoire();
 
     $('#ev-share', el).onclick = async () => {
       try {

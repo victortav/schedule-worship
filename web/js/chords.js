@@ -15,6 +15,74 @@ export function parseChordLines(text) {
   }));
 }
 
+// Quebra pares de acordes e letra nas mesmas colunas. Acordes entre
+// colchetes e títulos permanecem inteiros em linhas avulsas.
+export function wrapChordLines(text, columns) {
+  const width = Math.max(8, Math.floor(columns) || 80);
+  const lines = String(text ?? '').split(/\r\n|\n|\r/);
+  const output = [];
+  const section = /^\s*\[[^\]]+\]\s*$/;
+  function wrapStandalone(line) {
+    let start = 0;
+    while (line.length - start > width) {
+      let end = start + width;
+      while (end > start && !/\s/.test(line[end - 1])) end--;
+      if (end === start) {
+        end = start + width;
+        while (end < line.length && !/\s/.test(line[end])) end++;
+        if (end < line.length) end++;
+      }
+      output.push(line.slice(start, end));
+      start = end;
+    }
+    output.push(line.slice(start));
+  }
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i];
+    const next = lines[i + 1];
+    if (isChordLine(line) && next !== undefined && next.trim() &&
+        !isChordLine(next) && !section.test(next)) {
+      let start = 0;
+      const length = Math.max(line.length, next.length);
+      const chordRanges = [...line.matchAll(/\S+/g)].map(m => [m.index, m.index + m[0].length]);
+      while (length - start > width) {
+        let end = start + width;
+        const safe = (p) => !chordRanges.some(([a, b]) => a < p && p < b);
+        while (end > start + 1 && (!safe(end) || !/\s/.test(next[end - 1] || ' '))) end--;
+        if (end <= start + 1) {
+          end = start + width;
+          while (end < length && !safe(end)) end++;
+        }
+        output.push(line.slice(start, end), next.slice(start, end));
+        start = end;
+      }
+      output.push(line.slice(start), next.slice(start));
+      i++;
+      continue;
+    }
+    if (section.test(line) || isChordLine(line)) {
+      wrapStandalone(line);
+      continue;
+    }
+    const atoms = line.match(/\[[^\]\n]*\]|[\s\S]/g) || [];
+    let chunk = '';
+    let size = 0;
+    for (const atom of atoms) {
+      const inside = atom.startsWith('[') && atom.endsWith(']') ? atom.slice(1, -1) : null;
+      const count = inside !== null && chord.test(inside) ? inside.length : atom.length;
+      if (size && size + count > width) {
+        output.push(chunk);
+        chunk = '';
+        size = 0;
+      }
+      chunk += atom;
+      size += count;
+    }
+    output.push(chunk);
+  }
+  return output.join('\n');
+}
+
 // Separa trechos para exibição e remove colchetes apenas de acordes válidos.
 export function splitChordText(text) {
   const parts = [];
@@ -51,6 +119,41 @@ export function renderChords(container, text) {
     }
   });
   container.append(pre);
+}
+
+// Ajusta a fonte e quebra linhas em conjunto quando a largura exige.
+export function mountResponsiveChords(container, text) {
+  const canvas = document.createElement('canvas');
+  const context = canvas.getContext('2d');
+  let lastWidth = 0;
+  function draw() {
+    if (!container.isConnected) { observer.disconnect(); return; }
+    const width = container.clientWidth;
+    if (!width || width === lastWidth) return;
+    lastWidth = width;
+    const style = getComputedStyle(container);
+    const available = width - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight) - 4;
+    const longest = Math.max(1, ...parseChordLines(text).map(({ text: line }) =>
+      splitChordText(line).reduce((n, part) => n + part.text.length, 0)));
+    let size = 18;
+    const measure = () => {
+      context.font = `700 ${size}px ui-monospace, Consolas, monospace`;
+      return context.measureText('M').width;
+    };
+    while (size > 12 && measure() * longest > available) size--;
+    const columns = Math.max(8, Math.floor(available / measure()));
+    renderChords(container, wrapChordLines(text, columns));
+    const sheet = container.querySelector('.chord-sheet');
+    if (sheet) {
+      sheet.style.fontSize = size + 'px';
+      sheet.style.whiteSpace = 'pre';
+      sheet.style.overflowWrap = 'normal';
+    }
+  }
+  const observer = new ResizeObserver(draw);
+  observer.observe(container);
+  draw();
+  return () => observer.disconnect();
 }
 // A leitura depende de o servidor de origem permitir acesso pelo navegador.
 export async function importChordText(address) {

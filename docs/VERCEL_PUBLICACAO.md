@@ -17,4 +17,6 @@ Ao importar o repositório na Vercel, selecione o framework **Other** e configur
 
 Confira a prévia de publicação antes de promover a versão. Se houver problema na interface, a Vercel permite voltar a uma publicação anterior. Avalie separadamente qualquer reversão do banco para preservar cifras já cadastradas.
 
-Este documento não registra nenhuma publicação realizada.
+## Última verificação
+
+A [aplicação pública](https://schedule-worship-web-elvu.vercel.app/) respondeu HTTP 200. Os arquivos `js/chords.js`, `js/views/repertorio.js` e `js/api.js` publicados coincidiram com os arquivos locais do commit `054826d` após normalização de finais de linha. A verificação ocorreu pela aplicação pública. O painel da Vercel não foi consultado.

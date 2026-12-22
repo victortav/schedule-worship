@@ -40,7 +40,7 @@ export const Dashboard = {
       card.innerHTML = `
         <div class="row">
           <div class="grow">
-            <strong>${r.type === 'ensaio' ? '🎼' : '🎤'} ${esc(r.title)}</strong>
+            <strong><a href="#/evento/${encodeURIComponent(r.id)}">${r.type === 'ensaio' ? '🎼' : '🎤'} ${esc(r.title)}</a></strong>
             <div class="muted small">${fmtWhen(r.starts_at, r.ends_at)} · ${relDay(r.starts_at)}${
               r.location ? ' · ' + esc(r.location) : ''
             }</div>
@@ -54,7 +54,6 @@ export const Dashboard = {
           ${statusReasons(r).map((x) => `<span class="chip">${esc(x)}</span>`).join('')}
         </div>
         <div class="form-actions" style="margin-top:10px">
-          <a class="btn small primary" href="#/evento/${r.id}">Ver evento</a>
           ${
             songs.length
               ? `<a class="btn small ghost" href="#/evento/${r.id}">🎵 ${songs.length} música${songs.length > 1 ? 's' : ''}</a>`

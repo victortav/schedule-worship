@@ -5,12 +5,11 @@
 // =====================================================================
 import {
   fetchSongs, adminCreateSong, adminUpdateSong, adminDeleteSong,
-  fetchUpcomingEvents, fetchEventSongs, adminSetEventSongs,
+  fetchUpcomingEvents,
 } from '../api.js';
 import { $, esc, fmtWhen, relDay, toast } from '../ui.js';
-import { mountSongPicker } from './_shared.js';
 import { importChordText } from '../chords.js';
-import { openSongChords } from '../song-chords-dialog.js';
+import { chordHref } from '../chord-navigation.js';
 
 const PAGE_SIZE = 10;
 let sortMode = 'title_asc';
@@ -90,7 +89,7 @@ export const Repertorio = {
         row.className = 'list-row';
         row.innerHTML = `
           <div class="grow">
-            <strong>${esc(s.title)}</strong>
+            <strong><a href="${chordHref(s.id)}">${esc(s.title)}</a></strong>
             <div class="muted small">${esc(s.artist || '—')}${s.music_key ? ' · Tom: ' + esc(s.music_key) : ''}${
               s.link ? ` · <a href="${esc(s.link)}" target="_blank" rel="noopener">link</a>` : ''
             }</div>
@@ -99,7 +98,7 @@ export const Repertorio = {
           <button class="btn small ghost" data-edit="${s.id}">editar</button>
           <button class="btn small danger" data-del="${s.id}">excluir</button>`;
         songList.appendChild(row);
-        $('[data-chords]', row).onclick = () => openChords(s);
+        $('[data-chords]', row).onclick = () => { location.hash = chordHref(s.id); };
 
         $(`[data-del="${s.id}"]`, row).onclick = async () => {
           if (!confirm(`Excluir "${s.title}"?`)) return;
@@ -186,10 +185,6 @@ export const Repertorio = {
     }
     if (section === 'adicionar') mountImport($('[data-import-new]', el), $('#sg-chords', el));
 
-    function openChords(song) {
-      openSongChords(song, { onSaved: () => Repertorio.render(el, section) });
-    }
-
     if (section === 'adicionar') $('#sg-add', el).onclick = async () => {
       const title = $('#sg-title', el).value.trim();
       if (!title) return toast('Informe o nome da música.', 'erro');
@@ -215,7 +210,6 @@ export const Repertorio = {
     const evBox = $('#rp-events', el);
     if (!events.length) evBox.innerHTML = '<p class="muted small">Nenhum evento futuro.</p>';
     for (const ev of events) {
-      const cur = await fetchEventSongs(ev.id);
       const card = document.createElement('div');
       card.className = 'card';
       card.innerHTML = `
@@ -224,21 +218,9 @@ export const Repertorio = {
             <strong>${ev.type === 'ensaio' ? '🎼' : '🎤'} ${esc(ev.title)}</strong>
             <div class="muted small">${fmtWhen(ev.starts_at, ev.ends_at)} · ${relDay(ev.starts_at)}</div>
           </div>
-          <a class="btn small ghost" href="#/evento/${ev.id}">ver</a>
-        </div>
-        <div data-pick="${ev.id}" style="margin-top:10px"></div>
-        <div class="form-actions"><button class="btn small primary" data-save="${ev.id}">Salvar repertório</button></div>`;
+          <a class="btn small ghost" href="#/evento/${ev.id}">Abrir repertório</a>
+        </div>`;
       evBox.appendChild(card);
-
-      const picker = mountSongPicker($(`[data-pick="${ev.id}"]`, card), songs, cur.map((x) => x.id));
-      $(`[data-save="${ev.id}"]`, card).onclick = async () => {
-        try {
-          await adminSetEventSongs(ev.id, picker.getIds());
-          toast('Repertório salvo');
-        } catch {
-          /* toast na api */
-        }
-      };
     }
   },
 };

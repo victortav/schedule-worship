@@ -1,5 +1,7 @@
 # 📋 Tarefas — Agenda de Ensaios (SOT)
 
+> **Ciclo atual — Fermata.** Consulte [PLANO_FERMATA.md](PLANO_FERMATA.md) para tarefas por agente, dependências e critérios de aceite. Próxima ação sugerida é implementar o contrato de dados e o repertório unificado.
+
 > **▶ NEXT — subir o banco em PRODUÇÃO:** no **Supabase SQL Editor**, rodar `supabase/schema.sql`
 > e depois `supabase/bootstrap.sql`. Verificado 13/11: tabelas ainda **404** no cloud. Depois:
 > 4.2d Redirect URLs com o domínio + 4.3 deploy estático.

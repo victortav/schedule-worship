@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Agenda de Ensaios</title>
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🎸</text></svg>" />
+  <title>Fermata</title>
+  <link rel="icon" href="/assets/fermata-mark.svg" />
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css" />
   <link rel="stylesheet" href="/css/styles.css" />
 </head>
@@ -12,8 +12,8 @@
   <div id="boot" class="loading">⏳ Carregando…</div>
 
   <header id="topbar" class="topbar" style="display:none">
-    <span class="logo">🎸</span>
-    <span class="title">Agenda de Ensaios</span>
+    <img class="fermata-mark" src="/assets/fermata-mark.svg" alt="" />
+    <span class="title fermata-wordmark" aria-label="Fermata"><img src="/assets/fermata-wordmark.svg" alt="" /><img src="/assets/fermata-wordmark-light.svg" alt="" /></span>
     <div id="church-pick" class="church-pick" style="display:none"></div>
     <div id="user-chip" style="display:none; align-items:center; gap:8px"></div>
     <button class="btn small ghost" id="theme-toggle" title="Alternar tema claro/escuro">🌙</button>
@@ -21,7 +21,7 @@
 
   <div id="shell" class="app" style="display:none">
     <nav id="sidebar" class="sidebar">
-      <div class="brand">🎸 Agenda</div>
+      <div class="brand">Fermata</div>
       <a href="#/meu-agenda" data-route="meu-agenda">🏠 Meu agenda</a>
       <a href="#/dashboard" data-route="dashboard">📊 Status</a>
       <a href="#/calendario" data-route="calendario">📅 Calendário</a>

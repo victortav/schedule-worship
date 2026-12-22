@@ -404,13 +404,16 @@ export async function adminDeleteSong(id) {
   if (error) return fail(error, 'song delete');
 }
 export async function adminSetEventSongs(eventId, songIds) {
-  const { error: e1 } = await supabase.from('event_songs').delete().eq('event_id', eventId);
-  if (e1) return fail(e1, 'event_songs delete');
+  if (new Set(songIds).size !== songIds.length) throw new Error('Músicas repetidas no repertório.');
   if (songIds.length) {
     const rows = songIds.map((song_id, i) => ({ event_id: eventId, song_id, position: i + 1 }));
-    const { error: e2 } = await supabase.from('event_songs').insert(rows);
+    const { error: e2 } = await supabase.from('event_songs').upsert(rows, { onConflict: 'event_id,song_id' });
     if (e2) return fail(e2, 'event_songs insert');
   }
+  let removal = supabase.from('event_songs').delete().eq('event_id', eventId);
+  if (songIds.length) removal = removal.not('song_id', 'in', `(${songIds.join(',')})`);
+  const { error } = await removal;
+  if (error) return fail(error, 'event_songs delete');
 }
 
 // ------------------------------------------------------------------
@@ -428,6 +431,9 @@ export async function adminUpdateEvent(id, fields) {
     .from('events').update(fields).eq('id', id).select().single();
   if (error) return fail(error, 'event update');
   return data;
+}
+export async function updateEventNotes(eventId, notes) {
+  return adminUpdateEvent(eventId, { notes: notes?.trim() || null });
 }
 export async function adminDeleteEvent(id) {
   const { error } = await supabase.from('events').delete().eq('id', id);

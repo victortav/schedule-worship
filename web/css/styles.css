@@ -513,6 +513,23 @@ label.field > span { display: block; font-size: 0.8rem; color: var(--muted); mar
 [data-theme="light"] .chord-mark { color: #a66b00; }
 .chord-import { margin-top: 12px; }
 
+.fermata-mark { width: 38px; height: 38px; object-fit: contain; }
+.fermata-wordmark img { width: 116px; max-height: 30px; object-fit: contain; }
+.login-card .fermata-wordmark img { width: 175px; max-height: 48px; }
+.fermata-wordmark img + img { display: none; }
+:root:not([data-theme="light"]) .fermata-wordmark img:first-child { display: none; }
+:root:not([data-theme="light"]) .fermata-wordmark img + img { display: inline; }
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme]) .fermata-wordmark img:first-child { display: inline; }
+  :root:not([data-theme]) .fermata-wordmark img + img { display: none; }
+}
+.cifra-nav { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+.cifra-reading .chord-sheet {
+  font-size: clamp(.78rem, 2.1vw, 1.1rem);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
 .repertoire-nav {
   display: flex;
   flex-wrap: wrap;

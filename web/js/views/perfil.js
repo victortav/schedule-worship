@@ -67,7 +67,7 @@ export const Perfil = {
         <div class="form-actions"><button class="btn primary" id="pf-save">Salvar instrumentos</button></div>
       </div>
 
-      <h2 style="margin-top:20px">🏖 Minhas licenças</h2>
+      <h2 style="margin-top:20px">🏖 Minhas ausências</h2>
       <div id="pf-abs"></div>`;
 
     // ------------------- Minhas igrejas (sair) -------------------

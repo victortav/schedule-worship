@@ -27,7 +27,7 @@ export const MeuAgenda = {
       <div id="ma-pend"></div>
       <h2 id="ma-done-h" style="margin-top:24px"></h2>
       <div id="ma-done"></div>
-      <h2 style="margin-top:24px">🏖 Minhas licenças</h2>
+      <h2 style="margin-top:24px">🏖 Minhas ausências</h2>
       <div id="ma-abs"></div>`;
 
     const pendEl = $('#ma-pend', el);
@@ -45,7 +45,7 @@ export const MeuAgenda = {
       c.innerHTML = `
         <div class="row">
           <div class="grow">
-            <strong>${r.type === 'ensaio' ? '🎼' : '🎤'} ${esc(r.title)}</strong>
+            <strong><a href="#/evento/${encodeURIComponent(r.id)}">${r.type === 'ensaio' ? '🎼' : '🎤'} ${esc(r.title)}</a></strong>
             <div class="muted small">${fmtWhen(r.starts_at, r.ends_at)} · ${relDay(r.starts_at)}${r.location ? ' · ' + esc(r.location) : ''}</div>
           </div>
           ${statusBadge(r)}

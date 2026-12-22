@@ -1,5 +1,9 @@
 # Cifras no repertório
 
+## Fermata — fluxo de repertório
+
+A cifra tem página própria no contexto de origem. A edição ocorre na própria página. O repertório tem acesso único, com cadeado indicando o repertório de evento bloqueado. A descrição e os avisos do evento são registrados em `notes`.
+
 Na biblioteca de repertório, cadastre a música e cole a cifra em texto. Use espaços para alinhar os acordes sobre as sílabas. Seções como `[Intro]` e `[Refrão]` ajudam na leitura. Abra a cifra pela biblioteca para consultar ou editar o texto. A última alteração registra o identificador do editor e a data.
 
 O editor é livre. Escreva os acordes em uma linha e a letra na linha seguinte, usando espaços para posicioná-los como desejar. A visualização preserva o texto, as quebras de linha e os espaços. Colchetes são opcionais e podem identificar seções. A posição dos acordes é definida pelo texto digitado.
@@ -16,7 +20,7 @@ Texto de exemplo
 
 ## Navegação e edição
 
-O repertório possui três subpáginas para consultar a biblioteca, cadastrar músicas e organizar repertórios de eventos. Nos eventos, os links das músicas abrem suas cifras para consulta.
+O acesso ao repertório é único. Os links de músicas no repertório e nos eventos abrem a cifra no contexto de origem, permitindo retornar a essa tela.
 
 O editor usa uma única área de texto. A barra oferece Salvar, Sair e a inserção de colchetes. Ao digitar um acorde como `[C]`, o destaque aparece imediatamente. Os espaços e as quebras de linha permanecem disponíveis para ajustar a apresentação manualmente.
 
@@ -39,3 +43,7 @@ O campo `songs.chord_text` guarda o texto. `updated_by` identifica o último edi
 No cadastro ou na edição, informe uma URL em **Importar de URL**. A leitura funciona quando a origem permite acesso pelo navegador e fornece texto simples ou um bloco HTML `pre`. Revise o conteúdo antes de salvar. O Cifra Club pode não permitir a leitura direta ou utilizar outra estrutura de página. Nesse caso, abra a fonte e copie o texto para o editor, preservando os espaços. Utilize conteúdo que a igreja tenha direito de armazenar e compartilhar.
 
 O [guia do Cifra Club](https://www.cifraclub.com.br/blog/como-enviar-cifras/) descreve a utilidade de fontes monoespaçadas e acordes posicionados sobre a letra.
+
+## Decisão vigente sobre o cadeado
+
+O cadeado é um estado visual local da página. Ao abrir um evento, começa sempre bloqueado. O bloqueio desabilita apenas remover e mover músicas. Adicionar continua disponível. O estado não é salvo e não afeta outros usuários. Não há migração para o cadeado. As propostas anteriores de persistência desse estado estão descartadas.

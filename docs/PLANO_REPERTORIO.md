@@ -8,8 +8,8 @@ Permitir cadastrar, visualizar e editar cifras de músicas da igreja, registrar 
 
 - [x] Frontend — editor, prévia, visualização e importação por URL quando a origem permite leitura. Verificação visual em telas pequenas pendente.
 - [x] Backend — leitura e gravação de cifras e consulta dos nomes dos editores na API existente.
-- [x] Supabase — migração e esquema atualizados localmente. Aplicação e teste no banco de destino pendentes.
-- [x] Vercel — publicação estática e dependências documentadas em `VERCEL_PUBLICACAO.md`. Publicação pendente.
+- [x] Supabase — migração aplicada manualmente conforme informado pelo responsável. Teste de persistência no aplicativo pendente.
+- [x] Vercel — arquivos JavaScript publicados conferidos com a versão enviada. A página pública respondeu HTTP 200 na verificação posterior.
 - [x] Documentação — formato, limitações e testes de aceitação em `CIFRAS.md`.
 
 ## Verificações
@@ -22,4 +22,4 @@ Requisito pendente de definição funcional e implementação por responsável a
 
 ## Continuidade
 
-Cada área deve atualizar sua caixa de seleção após verificar a entrega e registrar limitações aqui. A importação por URL depende de uma fonte com permissão e meio de integração definidos. A colagem de texto deve funcionar independentemente dessa integração.
+Consulte `AGENTS.md` e `AGENTES.md` para as responsabilidades permanentes. O procedimento e o registro da migração estão em `SUPABASE_MIGRACOES.md`. Cada área deve atualizar sua caixa de seleção após verificar a entrega e registrar limitações aqui. A importação por URL depende de uma fonte com permissão e meio de integração definidos. A colagem de texto funciona independentemente dessa integração.
