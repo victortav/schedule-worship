@@ -109,7 +109,9 @@ export const Evento = {
           <button class="btn small ghost" data-lock title="Evita mover ou remover músicas por engano nesta tela" aria-pressed="${locked}">${locked ? '🔒 Cadeado ligado' : '🔓 Cadeado desligado'}</button></div>
         <div data-list></div>
         <label class="field"><span>Buscar música para adicionar</span><input data-search placeholder="Nome ou artista"></label>
-        <div data-results></div><button class="btn primary small" data-save>Salvar repertório</button>`;
+          <div data-results></div><div class="form-actions">
+          <button class="btn primary small" data-save>Salvar repertório</button>
+          <button class="btn ghost small" data-print>Exportar em PDF</button></div>`;
       const list = $('[data-list]', rep);
       if (!selected.length) list.innerHTML = '<p class="muted">Nenhuma música selecionada.</p>';
       selected.forEach((song, index) => {
@@ -129,6 +131,15 @@ export const Evento = {
       $('[data-lock]', rep).onclick = () => {
         locked = !locked;
         drawRepertoire();
+      };
+      $('[data-print]', rep).onclick = () => {
+        try {
+          const key = 'fermata-print-' + id;
+          sessionStorage.setItem(key, JSON.stringify({ event: { title: event.title }, songs: selected }));
+          const tab = window.open('/app.html#/imprimir/' + encodeURIComponent(id) + '?tipo=evento&rascunho=1', '_blank');
+          if (!tab) toast('Permita a abertura da página de impressão.', 'erro');
+          setTimeout(() => sessionStorage.removeItem(key), 2000);
+        } catch { toast('Não foi possível preparar a impressão.', 'erro'); }
       };
       const search = $('[data-search]', rep);
       const results = $('[data-results]', rep);

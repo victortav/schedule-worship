@@ -38,6 +38,12 @@ O campo `songs.chord_text` guarda o texto. `updated_by` identifica o último edi
 4. Confira uma música sem cifra e uma cifra longa em tela pequena.
 5. Associe a música a um evento e confira o repertório do evento.
 
+## Impressão e PDF
+
+Em uma cifra, selecione **Exportar para PDF** para abrir a prévia da música. No evento, selecione **Exportar em PDF** ao lado de **Salvar repertório** para abrir a prévia da seleção atual em outra aba. A seleção pode incluir alterações ainda não salvas.
+
+Na prévia, use **Imprimir / Salvar PDF** e escolha o destino de PDF na caixa de impressão do navegador. O documento usa papel A4 e mantém a ordem do repertório. As opções disponíveis dependem do navegador e do dispositivo.
+
 ## Importação
 
 No cadastro ou na edição, informe uma URL em **Importar de URL**. A leitura funciona quando a origem permite acesso pelo navegador e fornece texto simples ou um bloco HTML `pre`. Revise o conteúdo antes de salvar. O Cifra Club pode não permitir a leitura direta ou utilizar outra estrutura de página. Nesse caso, abra a fonte e copie o texto para o editor, preservando os espaços. Utilize conteúdo que a igreja tenha direito de armazenar e compartilhar.

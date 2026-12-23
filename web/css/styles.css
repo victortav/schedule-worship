@@ -48,6 +48,7 @@
 }
 
 * { box-sizing: border-box; }
+[hidden] { display: none !important; }
 html, body { margin: 0; padding: 0; }
 body {
   font-family: 'Segoe UI', system-ui, -apple-system, Roboto, sans-serif;
@@ -528,6 +529,45 @@ label.field > span { display: block; font-size: 0.8rem; color: var(--muted); mar
   font-size: clamp(.78rem, 2.1vw, 1.1rem);
   white-space: pre-wrap;
   overflow-wrap: anywhere;
+}
+
+.print-controls { margin-bottom: 16px; gap: 10px; }
+.print-document {
+  max-width: 210mm;
+  margin: 0 auto;
+  padding: 14px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+.print-song-meta { color: var(--muted); }
+@page { size: A4 portrait; margin: 15mm; }
+@media print {
+  html, body { background: #fff !important; color: #111 !important; min-height: 0; }
+  .topbar, .sidebar, .bottomnav, .print-controls, .toast { display: none !important; }
+  .app, .content, .print-document {
+    display: block !important;
+    width: auto !important;
+    max-width: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: 0 !important;
+    background: #fff !important;
+    color: #111 !important;
+  }
+  .print-document h1 { font-size: 16pt; }
+  .print-song + .print-song { break-before: page; }
+  .print-song h2 { font-size: 14pt; break-after: avoid; }
+  .print-song-meta { font-size: 10pt; color: #333 !important; break-after: avoid; }
+  .print-song .chord-sheet {
+    font-size: 10pt !important;
+    line-height: 1.35;
+    white-space: pre !important;
+    overflow: visible !important;
+    color: #111 !important;
+  }
+  .print-song .chord-line { color: #654600 !important; font-weight: 800; }
+  .print-song .lyric-line { color: #111 !important; }
 }
 
 .repertoire-nav {

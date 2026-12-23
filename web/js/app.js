@@ -16,6 +16,7 @@ import { Membros } from '/js/views/membros.js';
 import { Perfil } from '/js/views/perfil.js';
 import { Repertorio } from '/js/views/repertorio.js';
 import { Cifra } from '/js/views/cifra.js';
+import { Imprimir } from '/js/views/imprimir.js';
 import { Admin } from '/js/views/admin.js';
 
 const routes = {
@@ -25,6 +26,7 @@ const routes = {
   evento: Evento,
   repertorio: Repertorio,
   cifra: Cifra,
+  imprimir: Imprimir,
   membros: Membros,
   perfil: Perfil,
   admin: Admin,

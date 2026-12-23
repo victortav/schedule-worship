@@ -25,7 +25,7 @@ export const Cifra = {
       ${next ? `<a class="btn ghost" href="${link(next)}">Próxima ›</a>` : '<button class="btn ghost" disabled>Próxima ›</button>'}
     </nav>`;
     el.innerHTML = `${nav}
-      <div class="row"><h1 class="grow">${esc(song.title)}</h1><button class="btn primary" data-edit>Editar cifra</button></div>
+      <div class="row"><h1 class="grow">${esc(song.title)}</h1><a class="btn ghost" data-export href="#/imprimir/${encodeURIComponent(id)}${eventId ? '?evento=' + encodeURIComponent(eventId) : ''}">Exportar para PDF</a><button class="btn primary" data-edit>Editar cifra</button></div>
       <p class="muted">${esc(song.artist || '')}${song.music_key ? ' · Tom: ' + esc(song.music_key) : ''}</p>
       <div class="card cifra-reading" data-sheet></div>`;
     const sheet = $('[data-sheet]', el);
@@ -33,6 +33,7 @@ export const Cifra = {
     $('[data-edit]', el).onclick = () => {
       stopReading();
       $('[data-edit]', el).hidden = true;
+      $('[data-export]', el).hidden = true;
       sheet.innerHTML = '<div data-editor></div><details class="chord-import"><summary>Importar de URL</summary><label class="field"><span>URL</span><input type="url"></label><button class="btn small ghost">Importar texto</button><p role="status"></p></details>';
       const cleanup = () => {
         document.removeEventListener('click', guardLink, true);
