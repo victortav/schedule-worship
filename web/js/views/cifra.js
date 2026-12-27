@@ -1,8 +1,9 @@
-import { fetchSong, fetchSongs, fetchEventSongs, updateSongChords } from '../api.js';
+import { fetchSong, fetchSongs, fetchEventSongs, updateSongChords, updateEventSongKey } from '../api.js';
 import { $, esc, toast } from '../ui.js';
-import { mountResponsiveChords, importChordText } from '../chords.js';
+import { importChordText } from '../chords.js';
 import { mountChordEditor } from '../chord-editor.js';
 import { chordHref, chordNavigation } from '../chord-navigation.js';
+import { renderChordPro, transposeChordPro, normalizarCifra, normalizeKey } from '../chordpro.js';
 
 export const Cifra = {
   async render(el, id) {
@@ -26,12 +27,62 @@ export const Cifra = {
     </nav>`;
     el.innerHTML = `${nav}
       <div class="row"><h1 class="grow">${esc(song.title)}</h1><a class="btn ghost" data-export href="#/imprimir/${encodeURIComponent(id)}${eventId ? '?evento=' + encodeURIComponent(eventId) : ''}">Exportar para PDF</a><button class="btn primary" data-edit>Editar cifra</button></div>
-      <p class="muted">${esc(song.artist || '')}${song.music_key ? ' · Tom: ' + esc(song.music_key) : ''}</p>
+      <p class="muted">${esc(song.artist || '')}${song.music_key ? ' · Tom original: ' + esc(song.music_key) : ''}</p>
+      <div class="chord-view-tools">
+        <label>Tom <select data-view-key>${['C','C#','D','Eb','E','F','F#','G','Ab','A','Bb','B'].map(k => `<option value="${k}">${k}</option>`).join('')}</select></label>
+        <button class="btn small ghost" data-voice>Mostrar só a letra</button>
+        <button class="btn small ghost" data-font-down>A−</button><button class="btn small ghost" data-font-up>A+</button>
+        ${eventId ? '<button class="btn small ghost" data-save-key>Salvar este tom para o repertório</button>' : ''}
+      </div>
       <div class="card cifra-reading" data-sheet></div>`;
     const sheet = $('[data-sheet]', el);
-    const stopReading = mountResponsiveChords(sheet, song.chord_text);
+    const baseText = normalizarCifra(song.chord_text || '');
+    const contextSong = list.find((s) => s.id === id);
+    const tones = ['C','C#','D','Eb','E','F','F#','G','Ab','A','Bb','B'];
+    const originalKey = normalizeKey(song.music_key) || 'C';
+    const savedEventKey = normalizeKey(contextSong?.music_key_override);
+    let currentKey = savedEventKey || originalKey;
+    let displayText = baseText;
+    if (savedEventKey && savedEventKey !== originalKey) {
+      displayText = transposeChordPro(baseText, savedEventKey, originalKey);
+    }
+    let fontSize = 16;
+    const keySelect = $('[data-view-key]', el);
+    keySelect.value = currentKey;
+    const draw = () => { renderChordPro(sheet, displayText); sheet.style.fontSize = fontSize + 'px'; };
+    draw();
+    keySelect.onchange = () => {
+      try {
+        const targetKey = keySelect.value;
+        displayText = transposeChordPro(displayText, targetKey, currentKey);
+        currentKey = targetKey;
+        draw();
+      }
+      catch { toast('Não foi possível determinar o tom original.', 'erro'); }
+    };
+    const stepTone = (step) => {
+      const next = (tones.indexOf(currentKey) + step + 12) % 12;
+      keySelect.value = tones[next];
+      keySelect.dispatchEvent(new Event('change'));
+    };
+    $('[data-font-down]', el).insertAdjacentHTML('beforebegin', '<button class="btn small ghost" data-tone-down>Tom −</button><button class="btn small ghost" data-tone-up>Tom +</button>');
+    $('[data-tone-down]', el).onclick = () => stepTone(-1);
+    $('[data-tone-up]', el).onclick = () => stepTone(1);
+    $('[data-voice]', el).onclick = (e) => {
+      sheet.classList.toggle('voice-mode');
+      e.currentTarget.textContent = sheet.classList.contains('voice-mode') ? 'Mostrar cifras' : 'Mostrar só a letra';
+    };
+    $('[data-font-down]', el).onclick = () => { fontSize = Math.max(12, fontSize - 1); draw(); };
+    $('[data-font-up]', el).onclick = () => { fontSize = Math.min(28, fontSize + 1); draw(); };
+    $('[data-save-key]', el)?.addEventListener('click', async () => {
+      try {
+        await updateEventSongKey(eventId, id, currentKey);
+        toast('Tom salvo neste evento');
+      } catch (error) {
+        if (error?.message?.startsWith('A coluna de tom por evento')) toast(error.message, 'erro');
+      }
+    });
     $('[data-edit]', el).onclick = () => {
-      stopReading();
       $('[data-edit]', el).hidden = true;
       $('[data-export]', el).hidden = true;
       sheet.innerHTML = '<div data-editor></div><details class="chord-import"><summary>Importar de URL</summary><label class="field"><span>URL</span><input type="url"></label><button class="btn small ghost">Importar texto</button><p role="status"></p></details>';
@@ -41,8 +92,11 @@ export const Cifra = {
         window.removeEventListener('hashchange', guardHash, true);
       };
       const originalHash = location.hash;
-      const guardUnload = (e) => { if (editor.value !== (song.chord_text || '')) { e.preventDefault(); e.returnValue = ''; } };
-      const discard = () => editor.value === (song.chord_text || '') || confirm('Descartar alterações da cifra?');
+      const originalText = baseText;
+      const originalEditorKey = normalizeKey(song.music_key) || '';
+      const hasEditorChanges = () => editorState.input.value !== originalText || editorState.key !== originalEditorKey;
+      const guardUnload = (e) => { if (hasEditorChanges()) { e.preventDefault(); e.returnValue = ''; } };
+      const discard = () => !hasEditorChanges() || confirm('Descartar alterações da cifra?');
       const guardLink = (e) => {
         const link = e.target.closest('a[href^="#/"]');
         if (!link || link.hash === location.hash) return;
@@ -57,11 +111,13 @@ export const Cifra = {
         }
         cleanup();
       };
-      const editor = mountChordEditor($('[data-editor]', sheet), song.chord_text, {
+      const editorState = mountChordEditor($('[data-editor]', sheet), baseText, {
+        originalKey: normalizeKey(song.music_key) || '',
+        transposeText: (text, target) => transposeChordPro(text, target, editorState.key),
         onExit: () => { if (discard()) { cleanup(); this.render(el, id); } },
         onSave: async (value) => {
           try {
-            await updateSongChords(id, value || null);
+            await updateSongChords(id, normalizarCifra(value) || null, editorState.key);
             cleanup();
             toast('Cifra salva');
             await this.render(el, id);
@@ -76,10 +132,10 @@ export const Cifra = {
         const status = $('[role=status]', details);
         status.textContent = 'Lendo página…';
         try {
-          const value = await importChordText($('input', details).value.trim());
-          if (editor.value && !confirm('Substituir o texto atual?')) return;
-          editor.value = value;
-          editor.dispatchEvent(new Event('input'));
+          const value = normalizarCifra(await importChordText($('input', details).value.trim()));
+          if (editorState.input.value && !confirm('Substituir o texto atual?')) return;
+          editorState.input.value = normalizarCifra(value);
+          editorState.input.dispatchEvent(new Event('input'));
           status.textContent = 'Texto importado. Revise antes de salvar.';
         } catch (error) { status.textContent = error.message; }
       };

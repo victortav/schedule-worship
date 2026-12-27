@@ -470,6 +470,11 @@ label.field > span { display: block; font-size: 0.8rem; color: var(--muted); mar
   flex-wrap: wrap;
   margin: 8px 0;
 }
+.chord-key { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); font-size: .85rem; }
+.chord-key select { width: auto; min-width: 70px; }
+.chord-raw-import { margin-top: 12px; }
+.chord-raw-import textarea { width: 100%; font-family: ui-monospace, Consolas, monospace; }
+.sg-chord-tools { display: grid; gap: 8px; }
 .chord-editor-area {
   position: relative;
   height: min(52vh, 460px);
@@ -541,6 +546,20 @@ label.field > span { display: block; font-size: 0.8rem; color: var(--muted); mar
   border-radius: 10px;
 }
 .print-song-meta { color: var(--muted); }
+.chord-view-tools { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin: 8px 0; }
+.chord-view-tools label { display: flex; align-items: center; gap: 6px; color: var(--muted); font-size: .85rem; }
+.chord-view-tools select { width: auto; min-width: 68px; }
+.chordpro-line { white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.5; }
+.chordpro-line .chord { color: #a66b00; font-weight: 800; }
+[data-theme="dark"] .chordpro-line .chord { color: #e8b64c; }
+.chordpro-pair { display: inline-grid; grid-template-rows: 1em auto; vertical-align: bottom; overflow-wrap: anywhere; }
+.chordpro-pair .chord { grid-row: 1; font-size: .88em; line-height: 1; }
+.chordpro-pair .lyric { grid-row: 2; }
+.chordpro-section { margin: .7em 0 1.1em; }
+.chordpro-section-title { margin: 0 0 .35em; font-size: 1em; }
+.voice-mode .chordpro-pair { display: inline; }
+.voice-mode .chordpro-pair .chord { display: none; }
+.voice-mode .chordpro-pair .lyric { display: inline; }
 @page { size: A4 portrait; margin: 15mm; }
 @media print {
   html, body { background: #fff !important; color: #111 !important; min-height: 0; }
@@ -559,14 +578,14 @@ label.field > span { display: block; font-size: 0.8rem; color: var(--muted); mar
   .print-song + .print-song { break-before: page; }
   .print-song h2 { font-size: 14pt; break-after: avoid; }
   .print-song-meta { font-size: 10pt; color: #333 !important; break-after: avoid; }
-  .print-song .chord-sheet {
+  .print-song .chordpro-line {
     font-size: 10pt !important;
     line-height: 1.35;
-    white-space: pre !important;
+    white-space: pre-wrap !important;
     overflow: visible !important;
     color: #111 !important;
   }
-  .print-song .chord-line { color: #654600 !important; font-weight: 800; }
+  .print-song .chordpro-line .chord { color: #654600 !important; font-weight: 800; }
   .print-song .lyric-line { color: #111 !important; }
 }
 

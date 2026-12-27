@@ -1,5 +1,5 @@
 // Cifras em texto monoespaçado, com acordes na linha acima da letra.
-const chord = /^[A-G](?:#|b)?(?:(?:maj|min|dim|aug|sus|add|m|M|°|ø)?[0-9]*(?:sus[24]|add[0-9]+|\([#b0-9,]+\))?)(?:\/[A-G](?:#|b)?)?$/;
+const chord = /^[A-G](?:#|b)?(?:(?:maj|min|dim|aug|sus|add|m|M|°|ø)?[0-9]*(?:M)?(?:sus[24]|add[0-9]+|[#b][0-9]+|\([#b0-9,+]+\))?)(?:\/[A-G](?:#|b)?)?$/;
 
 export function isChordLine(line) {
   const tokens = line.trim().split(/\s+/).filter(Boolean);

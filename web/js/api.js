@@ -373,7 +373,11 @@ export async function fetchEventSongs(eventId) {
   const { data: songs, error: e2 } = await supabase.from('songs').select().in('id', ids);
   if (e2) return fail(e2, 'songs');
   const byId = Object.fromEntries(songs.map((s) => [s.id, s]));
-  return es.map((r) => ({ ...(byId[r.song_id] || {}), position: r.position })).filter((s) => s.id);
+  return es.map((r) => ({
+    ...(byId[r.song_id] || {}),
+    position: r.position,
+    music_key_override: r.music_key_override || null,
+  })).filter((s) => s.id);
 }
 
 export async function adminCreateSong(churchId, fields) {
@@ -389,8 +393,22 @@ export async function adminUpdateSong(id, fields) {
   return data;
 }
 // A data de edição e o último editor são preenchidos pelo banco.
-export async function updateSongChords(id, chordText) {
-  return adminUpdateSong(id, { chord_text: chordText || null });
+export async function updateSongChords(id, chordText, musicKey) {
+  const fields = { chord_text: chordText || null };
+  if (musicKey !== undefined) fields.music_key = musicKey || null;
+  return adminUpdateSong(id, fields);
+}
+export async function updateEventSongKey(eventId, songId, musicKey) {
+  const { data, error } = await supabase.from('event_songs')
+    .update({ music_key_override: musicKey || null })
+    .eq('event_id', eventId).eq('song_id', songId)
+    .select('event_id,song_id,music_key_override').maybeSingle();
+  if (error && ['42703', 'PGRST204'].includes(error.code)) {
+    throw new Error('A coluna de tom por evento ainda não foi criada. Aplique a migration do Supabase antes de salvar.');
+  }
+  if (error) return fail(error, 'event song key');
+  if (!data) throw new Error('Música não encontrada no repertório deste evento.');
+  return data;
 }
 export async function fetchSongEditorNames(ids) {
   const unique = [...new Set(ids.filter(Boolean))];

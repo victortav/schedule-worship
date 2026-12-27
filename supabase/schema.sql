@@ -137,6 +137,7 @@ create table if not exists public.event_songs (
   event_id uuid not null references public.events (id) on delete cascade,
   song_id  uuid not null references public.songs (id) on delete cascade,
   position int  not null default 0,
+  music_key_override text,
   primary key (event_id, song_id)
 );
 

@@ -4,11 +4,11 @@
 
 A cifra tem página própria no contexto de origem. A edição ocorre na própria página. O repertório tem acesso único, com cadeado indicando o repertório de evento bloqueado. A descrição e os avisos do evento são registrados em `notes`.
 
-Na biblioteca de repertório, cadastre a música e cole a cifra em texto. Use espaços para alinhar os acordes sobre as sílabas. Seções como `[Intro]` e `[Refrão]` ajudam na leitura. Abra a cifra pela biblioteca para consultar ou editar o texto. A última alteração registra o identificador do editor e a data.
+Na biblioteca de repertório, cadastre a música e cole a cifra em ChordPro. Acordes inline ficam junto da sílaba correspondente. Seções como `[Intro]` e `[Refrão]` organizam a leitura. Abra a cifra pela biblioteca para consultar ou editar. A última alteração registra o identificador do editor e a data.
 
-O editor é livre. Escreva os acordes em uma linha e a letra na linha seguinte, usando espaços para posicioná-los como desejar. A visualização preserva o texto, as quebras de linha e os espaços. Colchetes são opcionais e podem identificar seções. A posição dos acordes é definida pelo texto digitado.
+O editor permite escrever e ajustar a cifra em uma só área. Para cifras antigas copiadas com acordes acima da letra, use **Importar / Converter Texto Bruto**. A conversão busca a palavra mais próxima de cada acorde, então revise o alinhamento antes de salvar.
 
-Exemplo de formato:
+Exemplo do formato antigo aceito pelo conversor:
 
 ```text
 [Intro]
@@ -18,13 +18,21 @@ G       D
 Texto de exemplo
 ```
 
-## Navegação e edição
+## ChordPro e tons
+
+Novas gravações usam ChordPro em `songs.chord_text`, com acordes inline como `[C]letra`. O módulo local `web/js/chordpro.js` converte cifras antigas em memória durante a leitura. O texto original permanece intacto no banco até que um membro salve a edição. A conversão de acordes sobre a letra é aproximada pela palavra mais próxima da posição do acorde, então confira e ajuste o resultado antes de salvar.
+
+`songs.music_key` continua representando o tom original cadastrado para a música. O tom de uma música dentro de um evento fica em `event_songs.music_key_override`. A transposição no visualizador é temporária até escolher **Salvar este tom para o repertório**.
+
+O visualizador oferece transposição em 12 tonalidades, modo **Mostrar só a letra**, ajuste de fonte e botões para subir ou descer um semitom. O modo vocal remove o espaço reservado aos acordes. A migration `20261220123000_event_song_key_override.sql` adiciona `event_songs.music_key_override`. Sua aplicação no banco de destino ainda está pendente de confirmação.
+
+A implementação usa ES modules do projeto, sem nova CDN ou etapa de compilação.
 
 O acesso ao repertório é único. Os links de músicas no repertório e nos eventos abrem a cifra no contexto de origem, permitindo retornar a essa tela.
 
-O editor usa uma única área de texto. A barra oferece Salvar, Sair e a inserção de colchetes. Ao digitar um acorde como `[C]`, o destaque aparece imediatamente. Os espaços e as quebras de linha permanecem disponíveis para ajustar a apresentação manualmente.
+O editor tem atalhos para seções e tonalidades. Ao digitar um acorde como `[C]`, o destaque aparece imediatamente. O tom original fica em `songs.music_key`; a associação do evento guarda a tonalidade escolhida separadamente.
 
-`[C]` marca um acorde. Ao sair da edição, a visualização mostra o acorde destacado sem os colchetes. Títulos de seção, como `[Refrão]`, permanecem visíveis com os colchetes.
+`[C]` marca um acorde. A visualização mostra o acorde acima da letra sem os colchetes. Títulos de seção, como `[Refrão]`, aparecem como cabeçalhos da seção.
 
 ## Dados
 

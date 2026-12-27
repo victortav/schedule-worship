@@ -19,5 +19,6 @@ O [guia oficial do Supabase](https://supabase.com/docs/guides/deployment/databas
 | Migração | Estado | Evidência |
 | --- | --- | --- |
 | `20261220_song_chords.sql` | Aplicada manualmente, conforme informado pelo responsável | Execução não verificada diretamente no banco pelo agente |
+| `20261220123000_event_song_key_override.sql` | Pendente de aplicação manual | `event_songs.music_key_override` guarda tom de execução; `songs.music_key` segue como tom original |
 
 O cadeado do repertório é visual e local, inicialmente bloqueado. Não há migração de cadeado. Descrição e avisos usam `events.notes`.

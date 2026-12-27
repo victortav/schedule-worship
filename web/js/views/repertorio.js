@@ -7,9 +7,10 @@ import {
   fetchSongs, adminCreateSong, adminUpdateSong, adminDeleteSong,
   fetchUpcomingEvents,
 } from '../api.js';
-import { $, esc, fmtWhen, relDay, toast } from '../ui.js';
+import { $, $$, esc, fmtWhen, relDay, toast } from '../ui.js';
 import { importChordText } from '../chords.js';
 import { chordHref } from '../chord-navigation.js';
+import { normalizarCifra, transposeChordPro, normalizeKey } from '../chordpro.js';
 
 const PAGE_SIZE = 10;
 let sortMode = 'title_asc';
@@ -44,9 +45,20 @@ export const Repertorio = {
         <div class="form-grid">
           <label class="field"><span>Música</span><input id="sg-title" placeholder="Nome da música"></label>
           <label class="field"><span>Artista</span><input id="sg-artist" placeholder="Nome do artista"></label>
-          <label class="field"><span>Tom</span><input id="sg-key" placeholder="Ex.: G, Dm"></label>
+          <label class="field"><span>Tom original</span><select id="sg-key"><option value="">Não definido</option>${['C','C#','D','Eb','E','F','F#','G','Ab','A','Bb','B'].map(k => `<option value="${k}">${k}</option>`).join('')}</select></label>
           <label class="field full"><span>Link (letra/cifra)</span><input id="sg-link" placeholder="https://..."></label>
-          <label class="field full"><span>Cifra em texto</span><textarea id="sg-chords" class="chord-input" rows="8" placeholder="Cole os acordes acima da letra"></textarea></label>
+          <label class="field full"><span>Cifra em ChordPro</span><textarea id="sg-chords" class="chord-input" rows="8" placeholder="Ex.: [G]Grande é o Se[D/F#]nhor"></textarea></label>
+          <div class="field full sg-chord-tools">
+            <div class="chord-editor-tools"><label class="chord-key">Transpor para <select id="sg-target-key"><option value="">Escolher tom</option>${['C','C#','D','Eb','E','F','F#','G','Ab','A','Bb','B'].map(k => `<option value="${k}">${k}</option>`).join('')}</select></label>
+              <button type="button" class="btn small ghost" data-sg-transpose>Transpor texto</button>
+              ${['Intro','Verso','Pré-Refrão','Refrão','Ponte','Solo'].map(name => `<button type="button" class="btn small ghost" data-sg-section="${name}">+ ${name}</button>`).join('')}
+            </div>
+            <button type="button" class="btn small ghost" data-sg-toggle-raw>Importar / Converter Texto Bruto</button>
+            <div class="chord-import chord-raw-import" data-sg-raw-panel hidden>
+              <label class="field"><span>Cole acordes acima da letra</span><textarea data-sg-raw rows="8"></textarea></label>
+              <button type="button" class="btn small ghost" data-sg-convert>Converter para ChordPro</button>
+            </div>
+          </div>
           <div class="field full" data-import-new></div>
         </div>
         <div class="form-actions"><button class="btn primary" id="sg-add">Adicionar música</button></div>
@@ -173,7 +185,7 @@ export const Repertorio = {
             status.textContent = 'Importação cancelada.';
             return;
           }
-          input.value = value;
+          input.value = normalizarCifra(value);
           input.dispatchEvent(new Event('input'));
           status.textContent = 'Texto importado. Revise antes de salvar.';
         } catch (error) {
@@ -183,7 +195,37 @@ export const Repertorio = {
         }
       };
     }
-    if (section === 'adicionar') mountImport($('[data-import-new]', el), $('#sg-chords', el));
+    if (section === 'adicionar') {
+      mountImport($('[data-import-new]', el), $('#sg-chords', el));
+      const chordInput = $('#sg-chords', el);
+      $('[data-sg-toggle-raw]', el).onclick = () => {
+        const panel = $('[data-sg-raw-panel]', el);
+        panel.hidden = !panel.hidden;
+      };
+      $('[data-sg-convert]', el).onclick = () => {
+        const raw = $('[data-sg-raw]', el).value;
+        if (chordInput.value.trim() && !confirm('Substituir a cifra atual pelo texto convertido?')) return;
+        chordInput.value = normalizarCifra(raw);
+      };
+      $('[data-sg-transpose]', el).onclick = () => {
+        const source = normalizeKey($('#sg-key', el).value);
+        const target = $('#sg-target-key', el).value;
+        if (!source || !target) return toast('Defina o tom original e o tom de destino.', 'erro');
+        try {
+          chordInput.value = transposeChordPro(normalizarCifra(chordInput.value), target, source);
+          $('#sg-key', el).value = target;
+        }
+        catch { toast('Não foi possível transpor esta cifra.', 'erro'); }
+      };
+      $$('[data-sg-section]', el).forEach((button) => {
+        button.onclick = () => {
+          const at = chordInput.selectionStart;
+          const prefix = chordInput.value && at > 0 && chordInput.value[at - 1] !== '\n' ? '\n' : '';
+          chordInput.setRangeText(prefix + `[${button.dataset.sgSection}]\n`, at, at, 'end');
+          chordInput.focus();
+        };
+      });
+    }
 
     if (section === 'adicionar') $('#sg-add', el).onclick = async () => {
       const title = $('#sg-title', el).value.trim();
@@ -194,7 +236,7 @@ export const Repertorio = {
           artist: $('#sg-artist', el).value.trim() || null,
           music_key: $('#sg-key', el).value.trim() || null,
           link: $('#sg-link', el).value.trim() || null,
-          chord_text: $('#sg-chords', el).value || null,
+          chord_text: normalizarCifra($('#sg-chords', el).value) || null,
         });
         toast('Música adicionada');
         location.hash = '#/repertorio/musicas';

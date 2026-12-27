@@ -1,6 +1,7 @@
 import { updateSongChords, fetchSongEditorNames } from './api.js';
-import { renderChords, importChordText } from './chords.js';
+import { importChordText } from './chords.js';
 import { mountChordEditor } from './chord-editor.js';
+import { renderChordPro, normalizarCifra, normalizeKey, transposeChordPro } from './chordpro.js';
 import { $, esc, toast } from './ui.js';
 
 export function openSongChords(song, { onSaved, startEditing = false } = {}) {
@@ -34,37 +35,44 @@ export function openSongChords(song, { onSaved, startEditing = false } = {}) {
   dialog.addEventListener('close', () => dialog.remove(), { once: true });
   function view() {
     actions.replaceChildren();
-    renderChords(content, song.chord_text);
+    renderChordPro(content, normalizarCifra(song.chord_text));
     actions.innerHTML = '<button class="btn primary" data-edit-text>Editar cifra</button>';
     $('[data-edit-text]', actions).onclick = edit;
   }
   function edit() {
     actions.replaceChildren();
     content.innerHTML = '<div data-editor></div><details class="chord-import"><summary>Importar de URL</summary><label class="field"><span>URL</span><input type="url" placeholder="https://..."></label><button class="btn small ghost" data-import>Importar texto</button><p role="status" class="muted small"></p></details>';
-    const input = mountChordEditor($('[data-editor]', content), song.chord_text, {
+    const editorState = mountChordEditor($('[data-editor]', content), normalizarCifra(song.chord_text), {
+      originalKey: normalizeKey(song.music_key) || '',
+      transposeText: (text, target) => transposeChordPro(text, target, editorState.key),
       onExit: () => { if (mayDiscard()) { hasChanges = false; view(); } },
       onSave: async (value) => {
         try {
-          await updateSongChords(song.id, value || null);
+          await updateSongChords(song.id, normalizarCifra(value) || null, editorState.key);
         } catch {
           toast('Não foi possível salvar a cifra.', 'erro');
           return;
         }
-        song.chord_text = value || null;
+        song.chord_text = normalizarCifra(value) || null;
+        song.music_key = editorState.key || null;
         hasChanges = false;
         toast('Cifra salva');
         dialog.close();
         await onSaved?.();
       },
     });
-    input.addEventListener('input', () => { hasChanges = input.value !== (song.chord_text || ''); });
+    const input = editorState.input;
+    input.addEventListener('input', () => { hasChanges = input.value !== normalizarCifra(song.chord_text || '') || editorState.key !== (normalizeKey(song.music_key) || ''); });
+    content.querySelector('[data-key]').addEventListener('change', () => {
+      hasChanges = input.value !== normalizarCifra(song.chord_text || '') || editorState.key !== (normalizeKey(song.music_key) || '');
+    });
     const button = $('[data-import]', content);
     const status = $('[role=status]', content);
     button.onclick = async () => {
       button.disabled = true;
       status.textContent = 'Lendo página…';
       try {
-        const value = await importChordText($('.chord-import input', content).value.trim());
+        const value = normalizarCifra(await importChordText($('.chord-import input', content).value.trim()));
         if (input.value && !confirm('Substituir o texto atual pela cifra importada?')) {
           status.textContent = 'Importação cancelada.';
           return;

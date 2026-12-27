@@ -1,6 +1,6 @@
 import { fetchEvent, fetchEventSongs, fetchSong } from '../api.js';
 import { $, esc } from '../ui.js';
-import { renderChords, wrapChordLines } from '../chords.js';
+import { renderChordPro, normalizarCifra, normalizeKey, transposeChordPro } from '../chordpro.js';
 
 export const Imprimir = {
   async render(el, id) {
@@ -10,10 +10,20 @@ export const Imprimir = {
     if (eventMode && params.get('rascunho') === '1') {
       try { draft = JSON.parse(sessionStorage.getItem('fermata-print-' + id) || 'null'); } catch { /* indisponível */ }
     }
-    const [heading, songs] = draft ? [draft.event, draft.songs] : eventMode
-      ? await Promise.all([fetchEvent(id), fetchEventSongs(id)])
-      : [null, [await fetchSong(window.ACTIVE_CHURCH_ID, id)].filter(Boolean)];
     const eventId = params.get('evento');
+    let heading;
+    let songs;
+    if (draft) [heading, songs] = [draft.event, draft.songs];
+    else if (eventMode) [heading, songs] = await Promise.all([fetchEvent(id), fetchEventSongs(id)]);
+    else {
+      heading = null;
+      const song = await fetchSong(window.ACTIVE_CHURCH_ID, id);
+      songs = song ? [song] : [];
+      if (eventId && song) {
+        const eventSong = (await fetchEventSongs(eventId)).find((item) => item.id === id);
+        if (eventSong) songs[0] = { ...song, music_key_override: eventSong.music_key_override };
+      }
+    }
     const back = eventMode ? '#/evento/' + encodeURIComponent(id) : '#/cifra/' + encodeURIComponent(id) +
       (eventId ? '?evento=' + encodeURIComponent(eventId) : '');
     el.innerHTML = `
@@ -32,10 +42,19 @@ export const Imprimir = {
       const section = document.createElement('section');
       section.className = 'print-song';
       const titleTag = eventMode ? 'h2' : 'h1';
+      const originalKey = normalizeKey(song.music_key);
+      const eventKey = normalizeKey(song.music_key_override);
+      const effectiveKey = eventKey || originalKey;
+      let chordText = normalizarCifra(song.chord_text || '');
+      if (eventKey && originalKey && eventKey !== originalKey) {
+        chordText = transposeChordPro(chordText, eventKey, originalKey);
+      }
       section.innerHTML = `<${titleTag}>${esc(song.title)}</${titleTag}>
-        <p class="print-song-meta">${esc(song.artist || '')}${song.music_key ? ' · Tom: ' + esc(song.music_key) : ''}</p>
+        <p class="print-song-meta">${esc(song.artist || '')}${effectiveKey ? ' · Tom: ' + esc(effectiveKey) : ''}</p>
         <div data-sheet></div>`;
-      renderChords($('[data-sheet]', section), song.chord_text ? wrapChordLines(song.chord_text, 80) : '');
+      const sheet = $('[data-sheet]', section);
+      if (song.chord_text) renderChordPro(sheet, chordText);
+      else sheet.textContent = 'Esta música ainda não tem cifra.';
       sheets.append(section);
     }
     $('[data-print]', el).onclick = () => window.print();
