@@ -20,7 +20,7 @@ Texto de exemplo
 
 ## ChordPro e tons
 
-Novas gravações usam ChordPro em `songs.chord_text`, com acordes inline como `[C]letra`. O módulo local `web/js/chordpro.js` converte cifras antigas em memória durante a leitura. O texto original permanece intacto no banco até que um membro salve a edição. A conversão de acordes sobre a letra é aproximada pela palavra mais próxima da posição do acorde, então confira e ajuste o resultado antes de salvar.
+Novas gravações usam ChordPro em `songs.chord_text`, com acordes inline como `[C]letra`. O módulo local `web/js/chordpro.js` converte cifras antigas em memória durante a leitura e interpreta anotações `{comment: texto}`. O texto original permanece intacto no banco até que um membro salve a edição. A conversão de acordes sobre a letra é aproximada pela palavra mais próxima da posição do acorde, então confira e ajuste o resultado antes de salvar.
 
 `songs.music_key` continua representando o tom original cadastrado para a música. O tom de uma música dentro de um evento fica em `event_songs.music_key_override`. A transposição no visualizador é temporária até escolher **Salvar este tom para o repertório**.
 

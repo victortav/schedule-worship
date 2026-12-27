@@ -557,6 +557,7 @@ label.field > span { display: block; font-size: 0.8rem; color: var(--muted); mar
 .chordpro-pair .lyric { grid-row: 2; }
 .chordpro-section { margin: .7em 0 1.1em; }
 .chordpro-section-title { margin: 0 0 .35em; font-size: 1em; }
+.chordpro-comment { color: var(--muted); font-style: italic; margin: .4em 0; }
 .voice-mode .chordpro-pair { display: inline; }
 .voice-mode .chordpro-pair .chord { display: none; }
 .voice-mode .chordpro-pair .lyric { display: inline; }

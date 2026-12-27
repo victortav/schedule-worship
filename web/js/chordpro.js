@@ -74,6 +74,11 @@ export function parseChordPro(text) {
       blocks.push({ type: 'section', name: section });
       continue;
     }
+    const comment = /^\{\s*(?:comment|c)(?::\s*([^}]*))?\s*\}$/i.exec(source.trim());
+    if (comment) {
+      if (comment[1]?.trim()) blocks.push({ type: 'comment', text: comment[1].trim() });
+      continue;
+    }
     const directive = /^\{\s*([^}:]+)(?::\s*([^}]*))?\s*\}$/.exec(source.trim());
     if (directive) {
       const name = directive[1].toLowerCase();
@@ -91,11 +96,16 @@ export function parseChordPro(text) {
     }
     const tokens = [];
     let cursor = 0;
-    for (const match of source.matchAll(/\[([^\]]+)\]/g)) {
+    const inlineDirective = /\[([^\]]+)\]|\{\s*(?:comment|c):\s*([^}]*)\}/gi;
+    for (const match of source.matchAll(inlineDirective)) {
       if (match.index > cursor) tokens.push({ type: 'lyric', text: source.slice(cursor, match.index) });
-      tokens.push(parseChord(match[1])
-        ? { type: 'chord', text: match[1] }
-        : { type: 'lyric', text: match[0] });
+      if (match[2] !== undefined) {
+        tokens.push({ type: 'comment', text: match[2].trim() });
+      } else {
+        tokens.push(parseChord(match[1])
+          ? { type: 'chord', text: match[1] }
+          : { type: 'lyric', text: match[0] });
+      }
       cursor = match.index + match[0].length;
     }
     if (cursor < source.length || !tokens.length) tokens.push({ type: 'lyric', text: source.slice(cursor) });
@@ -128,6 +138,12 @@ function renderLine(doc, block) {
     if (token.type === 'chord') {
       appendChordPair();
       chord = token.text;
+    } else if (token.type === 'comment') {
+      appendChordPair();
+      const comment = doc.createElement('span');
+      comment.className = 'chordpro-comment';
+      comment.textContent = token.text;
+      row.append(comment);
     } else if (chord !== null) lyricText += token.text;
     else {
       const lyricNode = doc.createElement('span');
@@ -154,6 +170,11 @@ export function renderChordPro(container, text) {
       heading.textContent = block.name;
       section.append(heading);
       container.append(section);
+    } else if (block.type === 'comment') {
+      const comment = doc.createElement('p');
+      comment.className = 'chordpro-comment';
+      comment.textContent = block.text;
+      (section || container).append(comment);
     } else {
       (section || container).append(renderLine(doc, block));
     }
