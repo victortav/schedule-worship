@@ -566,7 +566,7 @@ label.field > span { display: block; font-size: 0.8rem; color: var(--muted); mar
 .chordpro-line { white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.5; }
 .chordpro-line .chord { color: #a66b00; font-weight: 800; }
 [data-theme="dark"] .chordpro-line .chord { color: #e8b64c; }
-.chordpro-pair { display: inline-grid; grid-template-rows: 1em auto; vertical-align: bottom; overflow-wrap: anywhere; }
+.chordpro-pair { display: inline-grid; grid-template-rows: 1em minmax(1.5em, auto); vertical-align: bottom; overflow-wrap: anywhere; }
 .chordpro-line .chordpro-pair { margin-right: .15em; }
 .chordpro-line.chordpro-instrumental .chordpro-pair { margin-right: .55em; }
 .chordpro-line.chordpro-instrumental {
