@@ -24,7 +24,7 @@ Novas gravações usam ChordPro em `songs.chord_text`, com acordes inline como `
 
 `songs.music_key` continua representando o tom original cadastrado para a música. O tom de uma música dentro de um evento fica em `event_songs.music_key_override`. A transposição no visualizador é temporária até escolher **Salvar este tom para o repertório**.
 
-O visualizador oferece transposição em 12 tonalidades, modo **Mostrar só a letra**, ajuste de fonte e botões para subir ou descer um semitom. O modo vocal remove o espaço reservado aos acordes. A migration `20261220123000_event_song_key_override.sql` adiciona `event_songs.music_key_override`. Sua aplicação no banco de destino ainda está pendente de confirmação.
+O visualizador oferece transposição em 12 tonalidades, modo **Mostrar só a letra**, ajuste de fonte e botões para subir ou descer um semitom. O modo vocal remove o espaço reservado aos acordes. A migration `20261220123000_event_song_key_override.sql` adiciona `event_songs.music_key_override`. O responsável informou que a aplicou manualmente. O agente não verificou a coluna diretamente no banco.
 
 A implementação usa ES modules do projeto, sem nova CDN ou etapa de compilação.
 

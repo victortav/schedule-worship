@@ -10,7 +10,7 @@
 ## Estado das tarefas
 
 - [x] Frontend e backend — ler e gravar `event_songs.music_key_override`; transposição temporária no visualizador.
-- [ ] Supabase — aplicar a migração no ambiente de destino. Aceite — coluna disponível e confirmação registrada pelo responsável. Produção permanece não confirmada até verificação explícita.
+- [x] Supabase — migração aplicada manualmente, conforme informado pelo responsável. A coluna ainda não foi verificada diretamente pelo agente.
 - [x] Frontend — controles de transposição, modo vocal e fonte adicionados.
 - [x] Frontend — conversão de texto legado implementada no cliente e disponível na importação.
 - [x] Documentação — guia `CIFRAS.md` atualizado.
@@ -18,4 +18,4 @@
 
 ## Estado
 
-Implementação local concluída. A migração está preparada, mas não aplicada nem verificada no banco de produção. A conversão por alinhamento de colunas pode exigir revisão manual da cifra antes de salvar.
+Implementação local concluída e migração aplicada manualmente, conforme informado pelo responsável. A coluna não foi verificada diretamente pelo agente. A conversão por alinhamento de colunas pode exigir revisão manual da cifra antes de salvar.
