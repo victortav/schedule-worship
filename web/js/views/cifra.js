@@ -26,13 +26,22 @@ export const Cifra = {
       ${next ? `<a class="btn ghost" href="${link(next)}">Próxima ›</a>` : '<button class="btn ghost" disabled>Próxima ›</button>'}
     </nav>`;
     el.innerHTML = `${nav}
-      <div class="row"><h1 class="grow">${esc(song.title)}</h1><a class="btn ghost" data-export href="#/imprimir/${encodeURIComponent(id)}${eventId ? '?evento=' + encodeURIComponent(eventId) : ''}">Exportar para PDF</a><button class="btn primary" data-edit>Editar cifra</button></div>
+      <div class="row"><h1 class="grow">${esc(song.title)}</h1></div>
       <p class="muted">${esc(song.artist || '')}${song.music_key ? ' · Tom original: ' + esc(song.music_key) : ''}</p>
-      <div class="chord-view-tools">
-        <label>Tom <select data-view-key>${['C','C#','D','Eb','E','F','F#','G','Ab','A','Bb','B'].map(k => `<option value="${k}">${k}</option>`).join('')}</select></label>
-        <button class="btn small ghost" data-voice>Mostrar só a letra</button>
-        <button class="btn small ghost" data-font-down>A−</button><button class="btn small ghost" data-font-up>A+</button>
-        ${eventId ? '<button class="btn small ghost" data-save-key>Salvar este tom para o repertório</button>' : ''}
+      <div class="chord-toolbar" role="toolbar" aria-label="Controles da cifra">
+        <div class="chord-toolbar-group" aria-label="Transpor tom">
+          <button class="btn small ghost" data-tone-down title="Tom abaixo" aria-label="Diminuir um semitom">−</button>
+          <select data-view-key title="Tom atual" aria-label="Tom atual">${['C','C#','D','Eb','E','F','F#','G','Ab','A','Bb','B'].map(k => `<option value="${k}">${k}</option>`).join('')}</select>
+          <button class="btn small ghost" data-tone-up title="Tom acima" aria-label="Aumentar um semitom">+</button>
+        </div>
+        <span class="toolbar-divider" aria-hidden="true"></span>
+        <button class="btn small ghost" data-voice title="Mostrar só a letra" aria-label="Mostrar só a letra">♫</button>
+        <button class="btn small ghost" data-font-down title="Diminuir fonte" aria-label="Diminuir fonte">A−</button>
+        <button class="btn small ghost" data-font-up title="Aumentar fonte" aria-label="Aumentar fonte">A+</button>
+        ${eventId ? '<button class="btn small ghost" data-save-key title="Salvar este tom para o repertório" aria-label="Salvar este tom para o repertório">▣</button>' : ''}
+        <span class="toolbar-spacer"></span>
+        <a class="btn small ghost toolbar-action" data-export title="Exportar para PDF" aria-label="Exportar para PDF" href="#/imprimir/${encodeURIComponent(id)}${eventId ? '?evento=' + encodeURIComponent(eventId) : ''}">⤓ PDF</a>
+        <button class="btn small primary toolbar-action" data-edit title="Editar cifra" aria-label="Editar cifra">✎</button>
       </div>
       <div class="card cifra-reading" data-sheet></div>`;
     const sheet = $('[data-sheet]', el);
@@ -65,12 +74,13 @@ export const Cifra = {
       keySelect.value = tones[next];
       keySelect.dispatchEvent(new Event('change'));
     };
-    $('[data-font-down]', el).insertAdjacentHTML('beforebegin', '<button class="btn small ghost" data-tone-down>Tom −</button><button class="btn small ghost" data-tone-up>Tom +</button>');
     $('[data-tone-down]', el).onclick = () => stepTone(-1);
     $('[data-tone-up]', el).onclick = () => stepTone(1);
     $('[data-voice]', el).onclick = (e) => {
       sheet.classList.toggle('voice-mode');
-      e.currentTarget.textContent = sheet.classList.contains('voice-mode') ? 'Mostrar cifras' : 'Mostrar só a letra';
+      const label = sheet.classList.contains('voice-mode') ? 'Mostrar cifras' : 'Mostrar só a letra';
+      e.currentTarget.title = label;
+      e.currentTarget.setAttribute('aria-label', label);
     };
     $('[data-font-down]', el).onclick = () => { fontSize = Math.max(12, fontSize - 1); draw(); };
     $('[data-font-up]', el).onclick = () => { fontSize = Math.min(28, fontSize + 1); draw(); };

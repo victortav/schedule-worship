@@ -546,16 +546,38 @@ label.field > span { display: block; font-size: 0.8rem; color: var(--muted); mar
   border-radius: 10px;
 }
 .print-song-meta { color: var(--muted); }
-.chord-view-tools { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin: 8px 0; }
-.chord-view-tools label { display: flex; align-items: center; gap: 6px; color: var(--muted); font-size: .85rem; }
-.chord-view-tools select { width: auto; min-width: 68px; }
+.chord-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  padding: 7px;
+  margin: 10px 0;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--bg-soft);
+}
+.chord-toolbar-group { display: inline-flex; align-items: center; gap: 4px; }
+.chord-toolbar .btn { min-width: 36px; padding: 7px 10px; font-size: .95rem; }
+.chord-toolbar select { width: auto; min-width: 62px; padding: 7px 9px; }
+.chord-toolbar .toolbar-spacer { flex: 1 1 auto; }
+.chord-toolbar .toolbar-divider { width: 1px; height: 26px; background: var(--line); margin: 0 2px; }
+.chord-toolbar .toolbar-action { color: var(--warn); }
 .chordpro-line { white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.5; }
 .chordpro-line .chord { color: #a66b00; font-weight: 800; }
 [data-theme="dark"] .chordpro-line .chord { color: #e8b64c; }
 .chordpro-pair { display: inline-grid; grid-template-rows: 1em auto; vertical-align: bottom; overflow-wrap: anywhere; }
 .chordpro-line .chordpro-pair { margin-right: .15em; }
 .chordpro-line.chordpro-instrumental .chordpro-pair { margin-right: .55em; }
-.chordpro-line.chordpro-instrumental { white-space: pre; overflow-x: auto; overflow-y: hidden; }
+.chordpro-line.chordpro-instrumental {
+  display: flex;
+  flex-wrap: nowrap;
+  width: 100%;
+  white-space: pre;
+  overflow-x: auto;
+  overflow-y: hidden;
+}
+.chordpro-line.chordpro-instrumental .chordpro-pair { flex: none; }
 .chordpro-pair .chord { grid-row: 1; font-size: .88em; line-height: 1; }
 .chordpro-pair .lyric { grid-row: 2; }
 .chordpro-section { margin: .7em 0 1.1em; }
