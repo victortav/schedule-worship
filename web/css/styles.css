@@ -553,6 +553,8 @@ label.field > span { display: block; font-size: 0.8rem; color: var(--muted); mar
 .chordpro-line .chord { color: #a66b00; font-weight: 800; }
 [data-theme="dark"] .chordpro-line .chord { color: #e8b64c; }
 .chordpro-pair { display: inline-grid; grid-template-rows: 1em auto; vertical-align: bottom; overflow-wrap: anywhere; }
+.chordpro-line .chordpro-pair { margin-right: .15em; }
+.chordpro-line.chordpro-instrumental .chordpro-pair { margin-right: .55em; }
 .chordpro-pair .chord { grid-row: 1; font-size: .88em; line-height: 1; }
 .chordpro-pair .lyric { grid-row: 2; }
 .chordpro-section { margin: .7em 0 1.1em; }

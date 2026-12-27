@@ -10,14 +10,23 @@ const FLAT = ['C', 'Db', 'D', 'Eb', 'E', 'F', 'Gb', 'G', 'Ab', 'A', 'Bb', 'B'];
 const UI_KEYS = ['C', 'C#', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'Ab', 'A', 'Bb', 'B'];
 const FLAT_KEYS = new Set(['F', 'Bb', 'Eb', 'Ab', 'Db', 'Gb', 'Cb']);
 
-const linesOf = (text) => String(text ?? '').replace(/\r\n?/g, '\n').split('\n');
+const linesOf = (text) => String(text ?? '').replace(/[\u200B\uFEFF]/g, '').replace(/\r\n?/g, '\n').split('\n');
 
 export function parseChord(value) {
-  const match = /^([A-G](?:#|b)?)([^/\s]*)(?:\/([A-G](?:#|b)?))?$/.exec(String(value).trim());
-  const quality = /^(?:(?:maj|min|m|M|dim|aug|sus[24]?|add\d+|°|ø)?\d*(?:M)?(?:sus[24])?(?:[#b]\d+)*(?:\([#b0-9,+]+\))?|\+)?$/;
-  if (!match || !NOTE_TO_PC.has(match[1]) || !quality.test(match[2]) ||
-      (match[3] && !NOTE_TO_PC.has(match[3]))) return null;
-  return { root: match[1], quality: match[2], bass: match[3] || null };
+  const match = /^([A-G](?:#|b)?)(.*)$/.exec(String(value).trim());
+  if (!match || !NOTE_TO_PC.has(match[1])) return null;
+  const quality = /^(?:(?:maj|min|m|M|dim|aug|sus[24]?|add\d+|°|ø)?\d*(?:M)?(?:sus[24])?(?:[#b]\d+)*(?:\([#b0-9,/.]+\))?|\+)?$/;
+  let depth = 0;
+  let slash = -1;
+  for (let i = 0; i < match[2].length; i++) {
+    if (match[2][i] === '(') depth++;
+    else if (match[2][i] === ')') depth = Math.max(0, depth - 1);
+    else if (match[2][i] === '/' && depth === 0) slash = i;
+  }
+  const suffix = slash < 0 ? match[2] : match[2].slice(0, slash);
+  const bass = slash < 0 ? null : match[2].slice(slash + 1);
+  if (!quality.test(suffix) || (bass && !NOTE_TO_PC.has(bass))) return null;
+  return { root: match[1], quality: suffix, bass };
 }
 
 function chordTokens(line) {
@@ -139,6 +148,8 @@ export function parseChordPro(text) {
 function renderLine(doc, block) {
   const row = doc.createElement('div');
   row.className = 'chordpro-line';
+  if (block.tokens.every((token) => token.type === 'chord' ||
+      (token.type === 'lyric' && /^\s*$/.test(token.text)))) row.classList.add('chordpro-instrumental');
   let chord = null;
   let lyricText = '';
   const appendChordPair = () => {
