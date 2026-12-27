@@ -22,6 +22,20 @@ Texto de exemplo
 
 Novas gravações usam ChordPro em `songs.chord_text`, com acordes inline como `[C]letra`. O módulo local `web/js/chordpro.js` converte cifras antigas em memória durante a leitura e interpreta anotações `{comment: texto}`. O texto original permanece intacto no banco até que um membro salve a edição. A conversão de acordes sobre a letra é aproximada pela palavra mais próxima da posição do acorde, então confira e ajuste o resultado antes de salvar.
 
+Trechos instrumentais podem usar uma seção e uma linha com acordes sem letra:
+
+```text
+{start_of_intro: label="Intro"}
+[C] [G] [Am] [F]
+{end_of_intro}
+
+{start_of_solo: label="Solo"}
+[Dm] [Bb] [F] [C]
+{end_of_solo}
+```
+
+As diretivas de ambiente começam com `start_of_` e terminam com `end_of_`, cada uma em sua linha. O rótulo é opcional. O parser do Fermata reconhece essas seções e mantém os acordes instrumentais sem letra.
+
 `songs.music_key` continua representando o tom original cadastrado para a música. O tom de uma música dentro de um evento fica em `event_songs.music_key_override`. A transposição no visualizador é temporária até escolher **Salvar este tom para o repertório**.
 
 O visualizador oferece transposição em 12 tonalidades, modo **Mostrar só a letra**, ajuste de fonte e botões para subir ou descer um semitom. O modo vocal remove o espaço reservado aos acordes. A migration `20261220123000_event_song_key_override.sql` adiciona `event_songs.music_key_override`. O responsável informou que a aplicou manualmente. O agente não verificou a coluna diretamente no banco.

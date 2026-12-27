@@ -60,7 +60,7 @@ export function normalizarCifra(raw) {
       result.push(converted + lyric.slice(cursor));
       i++;
     } else if (chords) {
-      result.push(chords.map(({ 0: chord }) => `[${chord}]`).join(''));
+      result.push(chords.map(({ 0: chord }) => `[${chord}]`).join(' '));
     } else result.push(lines[i]);
   }
   return result.join('\n');
@@ -79,6 +79,23 @@ export function parseChordPro(text) {
       if (comment[1]?.trim()) blocks.push({ type: 'comment', text: comment[1].trim() });
       continue;
     }
+    const environment = /^\{\s*(start_of|end_of)_([a-z0-9_]+)(?:\s*:\s*([^}]*))?\s*\}$/i.exec(source.trim());
+    if (environment) {
+      const [, action, rawName, rawLabel] = environment;
+      if (action.toLowerCase() === 'end_of') {
+        blocks.push({ type: 'section_end', name: rawName.toLowerCase() });
+      } else {
+        const name = rawName.toLowerCase();
+        const defaults = {
+          chorus: 'Refrão', verse: 'Verso', bridge: 'Ponte', tab: 'Tab', grid: 'Acordes',
+          soc: 'Refrão', sov: 'Verso', sob: 'Ponte', sot: 'Tab', sog: 'Acordes',
+        };
+        const label = rawLabel?.trim().replace(/^label\s*=\s*["']?/, '').replace(/["']$/, '').trim();
+        const title = label || defaults[name] || name.replaceAll('_', ' ').replace(/\b\p{L}/gu, (letter) => letter.toUpperCase());
+        blocks.push({ type: 'section', name: title, environment: name });
+      }
+      continue;
+    }
     const directive = /^\{\s*([^}:]+)(?::\s*([^}]*))?\s*\}$/.exec(source.trim());
     if (directive) {
       const name = directive[1].toLowerCase();
@@ -87,9 +104,14 @@ export function parseChordPro(text) {
         sob: 'Ponte', start_of_bridge: 'Ponte',
       };
       const ending = /^(?:eoc|end_of_chorus|eov|end_of_verse|eob|end_of_bridge)$/;
-      if (ending.test(name)) continue;
+      if (ending.test(name)) {
+        const environmentName = { eoc: 'chorus', eov: 'verse', eob: 'bridge' }[name] || name.replace(/^end_of_/, '');
+        blocks.push({ type: 'section_end', name: environmentName });
+        continue;
+      }
       if (sectionNames[name]) {
-        blocks.push({ type: 'section', name: directive[2]?.trim() || sectionNames[name] });
+        const environmentName = { soc: 'chorus', sov: 'verse', sob: 'bridge' }[name] || name.replace(/^start_of_/, '');
+        blocks.push({ type: 'section', name: directive[2]?.trim() || sectionNames[name], environment: environmentName });
         continue;
       }
       if (/^(?:title|t|subtitle|st|artist|key|tempo|capo)$/.test(name)) continue;
@@ -160,22 +182,29 @@ function renderLine(doc, block) {
 export function renderChordPro(container, text) {
   container.replaceChildren();
   const doc = container.ownerDocument;
-  let section = null;
+  const sections = [];
   for (const block of parseChordPro(text)) {
     if (block.type === 'section') {
-      section = doc.createElement('section');
+      const section = doc.createElement('section');
       section.className = 'chordpro-section';
+      section.dataset.section = block.environment || '';
       const heading = doc.createElement('h3');
       heading.className = 'chordpro-section-title';
       heading.textContent = block.name;
       section.append(heading);
       container.append(section);
+      sections.push({ name: block.environment || '', element: section });
+    } else if (block.type === 'section_end') {
+      const index = sections.findLastIndex((entry) => entry.name === block.name);
+      if (index >= 0) sections.splice(index, 1);
     } else if (block.type === 'comment') {
       const comment = doc.createElement('p');
       comment.className = 'chordpro-comment';
       comment.textContent = block.text;
+      const section = sections.at(-1)?.element;
       (section || container).append(comment);
     } else {
+      const section = sections.at(-1)?.element;
       (section || container).append(renderLine(doc, block));
     }
   }
